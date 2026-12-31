@@ -54,10 +54,11 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
     [api],
   );
 
-  // busca antes do clique: ao pagar, o dinheiro sai na hora
+  // busca todos os caminhos assim que o servidor acorda: qualquer clique em "Pagar" anda na hora
   useEffect(() => {
-    if (awake) load(disaster).catch(() => undefined);
-  }, [awake, disaster, load]);
+    if (!awake) return;
+    for (const kind of ["NONE", ...breakages.map((b) => b.id)] as Disaster[]) load(kind).catch(() => undefined);
+  }, [awake, load]);
 
   const scenes = run ? scenesOf(run.trace[run.shop], CENTS) : [];
   const running = run !== null && run.shown <= scenes.length;
