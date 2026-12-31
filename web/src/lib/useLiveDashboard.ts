@@ -32,6 +32,7 @@ export function useLiveDashboard(api: Api) {
   const pulseId = useRef(0);
   const loading = useRef(false);
   const again = useRef(false);
+  const warm = useRef(false);
 
   const refresh = useCallback(async () => {
     // uma busca por vez; um pedido que chega no meio dispara mais uma no fim
@@ -43,6 +44,9 @@ export function useLiveDashboard(api: Api) {
     try {
       do {
         again.current = false;
+        // Com o servidor dormindo, chamadas simultâneas ligariam um contêiner para cada uma.
+        if (!warm.current) await api.stats();
+        warm.current = true;
         const [nextOrders, nextStats] = await Promise.all([api.listOrders(), api.stats()]);
         setOrders(nextOrders);
         setStats(nextStats);
