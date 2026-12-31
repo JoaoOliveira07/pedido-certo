@@ -14,6 +14,8 @@ export interface Pulse {
 const REFRESH_DEBOUNCE_MS = 150;
 const FALLBACK_POLL_MS = 15_000;
 const WAKE_POLL_MS = 5_000;
+/** Com pedido a caminho: o aviso por SSE pode sair de outra instância e não chegar aqui. */
+const IN_TRANSIT_POLL_MS = 2_000;
 const RECONNECT_MS = 5_000;
 
 /**
@@ -66,6 +68,7 @@ export function useLiveDashboard(api: Api) {
   }, [refresh]);
 
   const awake = stats !== null;
+  const inTransit = orders.some((order) => order.status === "PAGO");
 
   // Enquanto a API não responde (o servidor gratuito dorme), insiste rápido; depois, polling lento.
   // Com a aba escondida nada roda, para não manter o servidor ligado à toa.
@@ -77,10 +80,10 @@ export function useLiveDashboard(api: Api) {
       () => {
         if (!document.hidden) void refresh();
       },
-      awake ? FALLBACK_POLL_MS : WAKE_POLL_MS,
+      !awake ? WAKE_POLL_MS : inTransit ? IN_TRANSIT_POLL_MS : FALLBACK_POLL_MS,
     );
     return () => clearInterval(poll);
-  }, [refresh, awake]);
+  }, [refresh, awake, inTransit]);
 
   useEffect(() => {
     // um EventSource que recebe erro 5xx desiste de vez, então só conecta com a API acordada
