@@ -2166,12 +2166,37 @@ main > .compare {
   }
 }
 
+/* Sai o enfeite, fica o pagamento andando: ele é o conteúdo e só começa com um clique. */
 @media (prefers-reduced-motion: reduce) {
-  .payflow *,
+  .place-icon,
+  .badge,
+  .doorstep span,
+  .doorstep em,
+  .outcome,
   .paid-flash,
-  .paid-flash *,
+  .paid-check path,
   .bank-check path {
     animation: none !important;
-    transition: none !important;
+  }
+
+  .token[data-lost] {
+    animation-name: fade-out;
+    left: calc(var(--hop) * (var(--from) + var(--to)) / 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 640px) {
+  .token[data-lost] {
+    left: calc(var(--node) / 2 - var(--size) / 2);
+    top: calc(var(--hop) * (var(--from) + var(--to)) / 2 + var(--node) / 2 - var(--size) / 2);
+  }
+}
+
+@keyframes fade-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
