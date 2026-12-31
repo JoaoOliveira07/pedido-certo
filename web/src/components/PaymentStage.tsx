@@ -115,7 +115,7 @@ export function PaymentStage({ api, awake }: { api: Api; awake: boolean }) {
     }
   }
 
-  const cents = order && charge.state === "paid" ? order.totalCents : EXAMPLE_CENTS;
+  const cents = order?.totalCents ?? EXAMPLE_CENTS;
   const payUrl = orderId ? `${window.location.origin}/pagar?p=${orderId}` : null;
 
   return (
