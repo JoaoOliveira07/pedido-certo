@@ -4,11 +4,17 @@
 
 **Cada pedido chega ao ERP uma vez só, mesmo quando a rede perde, repete ou atrasa mensagens.**
 
-Demonstração ao vivo: **[pedidos.jopes.com.br](https://pedidos.jopes.com.br/?caos=2026)** (o servidor dorme sem visitas; a primeira resposta leva alguns segundos)
+Demonstração ao vivo: **[pedidos.jopes.com.br](https://pedidos.jopes.com.br)** (o servidor dorme sem visitas; a primeira resposta leva alguns segundos)
 
 Uma loja B2B recebe pedidos, confirma o pagamento por PIX e entrega cada pedido pago a um ERP do outro lado de uma rede instável. No painel você controla essa rede (mensagens que não chegam, respostas que se perdem, entregas em dobro) e acompanha cada pedido até o ERP. O número que importa fica sempre em zero: pedidos duplicados no ERP.
 
 É a versão aberta e reduzida de um problema que eu resolvo no trabalho, integrando um ERP on-premise a uma plataforma na nuvem. Nenhum código daquele projeto está aqui.
+
+![Um pagamento PIX nas duas lojas: a comum separa quatro caixas, o Pedido Certo separa uma](web/public/og.jpg)
+
+## Pague e veja
+
+Escolha o que vai dar errado, gere um PIX de mentira e **pague com o celular**: a tela mostra o pagamento indo do banco ao estoque em duas lojas ao mesmo tempo. Cada passo sai do código em Java, não de uma animação pronta ([ADR 0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md)).
 
 ## Lado a lado
 
@@ -87,6 +93,7 @@ Mais detalhes, com o diagrama de sequência de um pedido: [docs/architecture.md]
 | [0007](docs/adr/0007-hospedagem-vps-e-vercel.md) | API em VPS com Docker e Caddy; painel na Vercel (substituído pelo 0008) |
 | [0008](docs/adr/0008-vercel-e-neon-com-servidor-que-dorme.md) | API em contêiner na Vercel e Postgres no Neon, com servidor que dorme |
 | [0009](docs/adr/0009-comparacao-por-simulacao-deterministica.md) | Comparação lado a lado por simulação determinística |
+| [0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md) | PIX de mentira pago pelo celular, com o caminho anotado pelo código |
 
 ## Rodando localmente
 

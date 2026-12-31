@@ -60,9 +60,9 @@ public class ExperimentService implements RunExperimentUseCase {
         if (seed < 0 || seed > MAX_SEED) {
             throw new IllegalArgumentException("seed deve estar entre 0 e " + MAX_SEED);
         }
-        FaultPlan faults = new FaultPlan(seed);
+        SeededFaults faults = new SeededFaults(seed);
         SafeRun safe = runSafe(faults, orderCount);
-        NaiveIntegration naive = new NaiveIntegration(faults);
+        NaiveIntegration naive = new NaiveIntegration(faults, StepRecorder.NONE);
 
         Tally naiveTally = new Tally();
         Tally safeTally = new Tally();
@@ -85,11 +85,11 @@ public class ExperimentService implements RunExperimentUseCase {
                 safe.elapsed().toSeconds(), runs);
     }
 
-    private SafeRun runSafe(FaultPlan faults, int orderCount) {
+    private SafeRun runSafe(SeededFaults faults, int orderCount) {
         VirtualClock clock = new VirtualClock();
         InMemoryShop shop = new InMemoryShop();
         Map<UUID, Integer> numbers = new HashMap<>();
-        ScriptedErpGateway erp = new ScriptedErpGateway(faults, numbers);
+        ScriptedErpGateway erp = new ScriptedErpGateway(faults, numbers, StepRecorder.NONE);
         SplittableRandom jitter = faults.random(1);
 
         ConfirmPaymentService confirmPayment =

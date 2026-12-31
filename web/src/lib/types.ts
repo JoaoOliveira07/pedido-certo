@@ -107,3 +107,40 @@ export interface Experiment {
   settledSeconds: number;
   runs: OrderRun[];
 }
+
+export type Disaster = "NONE" | "REPEATED_NOTICE" | "LOST_REPLY" | "CRASH" | "EVERYTHING";
+
+export type StepType =
+  | "PAID"
+  | "NOTICE"
+  | "NOTICE_AGAIN"
+  | "NOTICE_IGNORED"
+  | "SAVED"
+  | "SENT"
+  | "MESSAGE_LOST"
+  | "STOCK_CREATED"
+  | "STOCK_RECOGNIZED"
+  | "REPLY"
+  | "REPLY_LOST"
+  | "RETRY"
+  | "CRASH"
+  | "RECOVERED"
+  | "FORGOTTEN"
+  | "GAVE_UP";
+
+export interface JourneyStep {
+  type: StepType;
+  /** Tempo simulado desde o passo anterior. */
+  waitMillis: number;
+}
+
+export interface Journey {
+  copies: number;
+  steps: JourneyStep[];
+}
+
+export interface PaymentTrace {
+  disaster: Disaster;
+  naive: Journey;
+  safe: Journey;
+}

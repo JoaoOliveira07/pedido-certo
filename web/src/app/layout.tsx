@@ -5,9 +5,16 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Pedido Certo",
   description:
-    "Demonstração ao vivo de pedidos que chegam ao ERP exatamente uma vez: Idempotency-Key, outbox transacional e consumidor idempotente.",
+    "Pague um PIX de mentira com o celular e veja duas lojas reagirem ao mesmo azar. Uma perde ou duplica o pedido; a outra, feita em Java e Spring Boot, entrega uma vez só.",
   metadataBase: new URL("https://pedidos.jopes.com.br"),
-  openGraph: { title: "Pedido Certo", locale: "pt_BR", type: "website" },
+  openGraph: {
+    title: "Você paga o PIX. E depois?",
+    description: "Pague de mentira com o celular e veja duas lojas reagirem ao mesmo azar.",
+    locale: "pt_BR",
+    type: "website",
+    images: [{ url: "/og.jpg", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

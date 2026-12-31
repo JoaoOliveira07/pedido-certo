@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "@/lib/api";
 import { copiesOn, fateOf, randomSeed, seedFromQuery, tally, type Side } from "@/lib/experiment";
 import { brl } from "@/lib/format";
@@ -8,10 +8,11 @@ import type { Experiment, OrderRun } from "@/lib/types";
 
 const ORDERS = 40;
 const REVEAL_MS = 70;
+const FIRST_SEED = 2026;
 
 const sides: { id: Side; title: string; subtitle: string }[] = [
-  { id: "naive", title: "Integração comum", subtitle: "Recebe o PIX, chama o ERP e tenta três vezes" },
-  { id: "safe", title: "Pedido Certo", subtitle: "Idempotência, outbox e ERP que reconhece repetições" },
+  { id: "naive", title: "Loja comum", subtitle: "Recebe o aviso, pede a entrega e tenta três vezes" },
+  { id: "safe", title: "Pedido Certo", subtitle: "Anota antes de agir e reconhece o que já fez" },
 ];
 
 const fateLabel = { ok: "chegou uma vez", lost: "nunca chegou", duplicated: "duplicado" } as const;
@@ -28,11 +29,43 @@ export function Comparison({ api, awake }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const sharedSeed = useRef<number | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const autoRan = useRef(false);
 
+  const run = useCallback(
+    async (seed: number, shareable: boolean) => {
+      setBusy(true);
+      setError(null);
+      setSelected(null);
+      try {
+        const next = await api.experiment(seed, ORDERS);
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setResult(next);
+        setShown(still ? next.runs.length : 0);
+        if (shareable) window.history.replaceState(null, "", `?caos=${next.seed}`);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api],
+  );
+
+  // roda sozinha na primeira vez que aparece na tela
   useEffect(() => {
-    sharedSeed.current = seedFromQuery(window.location.search);
-  }, []);
+    if (!awake || !section.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || autoRan.current) return;
+        autoRan.current = true;
+        void run(seedFromQuery(window.location.search) ?? FIRST_SEED, false);
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(section.current);
+    return () => observer.disconnect();
+  }, [awake, run]);
 
   const total = result?.runs.length ?? 0;
   const running = result !== null && shown < total;
@@ -43,26 +76,9 @@ export function Comparison({ api, awake }: Props) {
     return () => clearTimeout(timer);
   }, [running, shown]);
 
-  async function run(seed: number) {
-    setBusy(true);
-    setError(null);
-    setSelected(null);
-    try {
-      const next = await api.experiment(seed, ORDERS);
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setResult(next);
-      setShown(still ? next.runs.length : 0);
-      window.history.replaceState(null, "", `?caos=${next.seed}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function start() {
-    const seed = result === null ? (sharedSeed.current ?? randomSeed()) : randomSeed();
-    void run(seed);
+    autoRan.current = true;
+    void run(randomSeed(), true);
   }
 
   const revealed = result?.runs.slice(0, shown) ?? [];
@@ -71,12 +87,12 @@ export function Comparison({ api, awake }: Props) {
   const label = busy ? (awake ? "Rodando…" : "Esperando o servidor acordar…") : result ? "Causar outro caos" : "Causar o caos";
 
   return (
-    <section className="compare" aria-labelledby="compare-title">
+    <section className="compare" ref={section} aria-labelledby="compare-title">
       <div className="compare-head">
         <div>
-          <h2 id="compare-title">Os mesmos {ORDERS} pedidos pagos, o mesmo caos</h2>
+          <h2 id="compare-title">E se forem {ORDERS} pagamentos, com azares misturados?</h2>
           <p className="muted">
-            Webhooks repetidos, mensagens perdidas e um processo que cai no meio. As falhas são exageradas de propósito.
+            Cada quadrado é um pedido pago. As duas lojas enfrentam os mesmos azares, exagerados de propósito.
           </p>
         </div>
         <button type="button" className="primary chaos-button" onClick={start} disabled={busy || running}>
@@ -105,10 +121,20 @@ export function Comparison({ api, awake }: Props) {
         ))}
       </div>
 
+      <ul className="legend" aria-label="Legenda">
+        <li data-fate="ok">chegou uma vez</li>
+        <li data-fate="duplicated">
+          <b>2×</b> chegou repetido
+        </li>
+        <li data-fate="lost">
+          <b>–</b> pago e nunca chegou
+        </li>
+      </ul>
+
       {done && (
         <div className="verdict" role="status">
           <p>
-            De {brl(result.paidCents)} pagos, a integração comum errou{" "}
+            De {brl(result.paidCents)} pagos, a loja comum errou{" "}
             <strong data-tone="fail">{brl(result.naive.lostCents + result.naive.duplicatedCents)}</strong>. O Pedido Certo
             errou{" "}
             <strong data-tone={result.safe.correct === result.orders ? "ok" : "fail"}>
@@ -121,7 +147,8 @@ export function Comparison({ api, awake }: Props) {
           </p>
           <p className="muted">
             O preço é tempo: o último pedido levou {result.settledSeconds} s simulados para chegar, por causa das novas
-            tentativas. Esta rodada é o caos nº {result.seed}, e o endereço desta página repete exatamente o mesmo resultado.
+            tentativas.{" "}
+            <a href={`?caos=${result.seed}`}>Link que repete este caos, o nº {result.seed}</a>.
           </p>
         </div>
       )}

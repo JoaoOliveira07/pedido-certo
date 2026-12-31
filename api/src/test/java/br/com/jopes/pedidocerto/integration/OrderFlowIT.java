@@ -224,6 +224,17 @@ class OrderFlowIT {
         mvc.perform(get("/api/demo/experiment?seed=1&orders=5000")).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void paymentTraceShowsBothSides() throws Exception {
+        mvc.perform(get("/api/demo/payment-trace").param("disaster", "CRASH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.naive.copies").value(0))
+                .andExpect(jsonPath("$.safe.copies").value(1))
+                .andExpect(jsonPath("$.safe.steps[0].type").value("PAID"));
+        mvc.perform(get("/api/demo/payment-trace").param("disaster", "INEXISTENTE"))
+                .andExpect(status().isBadRequest());
+    }
+
     private String experiment(long seed) throws Exception {
         return mvc.perform(get("/api/demo/experiment").param("seed", String.valueOf(seed)))
                 .andExpect(status().isOk())
