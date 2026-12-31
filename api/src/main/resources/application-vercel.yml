@@ -19,3 +19,5 @@ app:
   pix:
     # o PSP simulado assina no mesmo processo, então um segredo por instância basta
     webhook-secret: ${PIX_WEBHOOK_SECRET:${random.uuid}}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://pedido-certo-zeta.vercel.app,https://pedidos.jopes.com.br}
