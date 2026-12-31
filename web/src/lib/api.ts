@@ -1,4 +1,4 @@
-import type { Chaos, Experiment, NewOrder, Order, Problem, Stats, TimelineEntry } from "./types";
+import type { Chaos, Disaster, Experiment, NewOrder, Order, PaymentTrace, Problem, Stats, TimelineEntry } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -46,9 +46,11 @@ export function createApi(baseUrl: string, fetchImpl: Fetch = (...args) => fetch
     streamUrl: `${root}/api/stream`,
 
     listOrders: (limit = 30) => json<Order[]>(`/api/orders?limit=${limit}`),
+    getOrder: (id: string) => json<Order>(`/api/orders/${encodeURIComponent(id)}`),
     timeline: (id: string) => json<TimelineEntry[]>(`/api/orders/${encodeURIComponent(id)}/timeline`),
     stats: () => json<Stats>("/api/stats"),
     chaos: () => json<Chaos>("/api/demo/chaos"),
+    paymentTrace: (disaster: Disaster) => json<PaymentTrace>(`/api/demo/payment-trace?disaster=${disaster}`),
     experiment: (seed: number, orders: number) =>
       json<Experiment>(`/api/demo/experiment?seed=${seed}&orders=${orders}`),
 

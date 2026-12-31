@@ -9,6 +9,7 @@ import { ChaosPanel } from "./ChaosPanel";
 import { Comparison } from "./Comparison";
 import { NewOrderForm } from "./NewOrderForm";
 import { OrderList } from "./OrderList";
+import { PaymentStage } from "./PaymentStage";
 import { Pipeline } from "./Pipeline";
 import { WakeNotice } from "./WakeNotice";
 
@@ -29,56 +30,59 @@ export function Dashboard() {
 
   return (
     <>
-      <header className="masthead">
-        <Link className="wordmark" href="/">
-          Pedido Certo
-        </Link>
-        <nav aria-label="Links">
-          <a href={REPO_URL}>Código no GitHub</a>
-          <a href="https://www.jopes.com.br">Portfólio</a>
-        </nav>
-      </header>
+      <div className="stage">
+        <header className="masthead">
+          <Link className="wordmark" href="/">
+            Pedido Certo
+          </Link>
+          <nav aria-label="Links">
+            <a href={REPO_URL}>Código no GitHub</a>
+            <a href="https://www.jopes.com.br">Portfólio</a>
+          </nav>
+        </header>
+        <div className="stage-inner">
+          <div className="stage-intro">
+            <h1>Você paga o PIX. E depois?</h1>
+            <p>
+              Entre o banco e o estoque, muita coisa pode falhar. Pague de mentira e veja duas lojas reagirem ao mesmo
+              azar.
+            </p>
+          </div>
+          {!live.awake && <WakeNotice />}
+          <PaymentStage api={api} awake={live.awake} />
+        </div>
+      </div>
 
       <main>
-        <section className="intro">
-          <h1>Cada pedido chega ao ERP uma vez só.</h1>
-          <p>
-            Mesmo quando a rede perde, repete ou atrasa mensagens. Veja o que o mesmo caos faz com uma integração comum e
-            com esta.
-          </p>
+        <Comparison api={api} awake={live.awake} />
+
+        <details className="lab">
+          <summary>
+            <span>
+              <strong>Para quem programa: mexa na API de verdade</strong>
+              <small>Crie pedidos, piore a rede e acompanhe cada tentativa no Postgres</small>
+            </span>
+          </summary>
           <p className="connection" data-state={live.connection} role="status">
             {connectionLabel[live.connection]}
           </p>
-        </section>
-
-        {!live.awake && <WakeNotice />}
-        {live.awake && live.error && (
-          <p className="banner" role="alert">
-            {live.error}
-          </p>
-        )}
-
-        <Comparison api={api} awake={live.awake} />
-
-        <div className="live-head">
-          <h2>Agora com as suas mãos</h2>
-          <p className="muted">
-            A API de verdade, com Postgres. Crie um pedido, pague o PIX, piore a rede e acompanhe o caminho até o ERP.
-          </p>
-        </div>
-
-        <Pipeline stats={live.stats} chaos={chaos} pulses={live.pulses} onPulseDone={live.dropPulse} />
-
-        <div className="workspace">
-          <aside className="controls">
-            <NewOrderForm api={api} onPlaced={live.refresh} />
-            <ChaosPanel api={api} chaos={chaos} onChange={setChaos} />
-          </aside>
-          <OrderList api={api} orders={live.orders} revision={live.revision} loaded={live.stats !== null} />
-        </div>
+          {live.awake && live.error && (
+            <p className="banner" role="alert">
+              {live.error}
+            </p>
+          )}
+          <Pipeline stats={live.stats} chaos={chaos} pulses={live.pulses} onPulseDone={live.dropPulse} />
+          <div className="workspace">
+            <aside className="controls">
+              <NewOrderForm api={api} onPlaced={live.refresh} />
+              <ChaosPanel api={api} chaos={chaos} onChange={setChaos} />
+            </aside>
+            <OrderList api={api} orders={live.orders} revision={live.revision} loaded={live.stats !== null} />
+          </div>
+        </details>
 
         <section className="explainer" aria-labelledby="how-title">
-          <h2 id="how-title">Como a garantia funciona</h2>
+          <h2 id="how-title">Como o Pedido Certo não erra</h2>
           <div className="explainer-grid">
             <article>
               <h3>Idempotency-Key na criação</h3>
