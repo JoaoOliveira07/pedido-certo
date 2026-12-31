@@ -4,6 +4,8 @@
 
 **Cada pedido chega ao ERP uma vez só, mesmo quando a rede perde, repete ou atrasa mensagens.**
 
+Demonstração ao vivo: **[pedidos.jopes.com.br](https://pedidos.jopes.com.br/?caos=2026)** (o servidor dorme sem visitas; a primeira resposta leva alguns segundos)
+
 Uma loja B2B recebe pedidos, confirma o pagamento por PIX e entrega cada pedido pago a um ERP do outro lado de uma rede instável. No painel você controla essa rede (mensagens que não chegam, respostas que se perdem, entregas em dobro) e acompanha cada pedido até o ERP. O número que importa fica sempre em zero: pedidos duplicados no ERP.
 
 É a versão aberta e reduzida de um problema que eu resolvo no trabalho, integrando um ERP on-premise a uma plataforma na nuvem. Nenhum código daquele projeto está aqui.
