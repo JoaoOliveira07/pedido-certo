@@ -11,9 +11,18 @@ const REVEAL_MS = 70;
 const FIRST_SEED = 2026;
 
 const sides: { id: Side; title: string; subtitle: string }[] = [
-  { id: "naive", title: "Loja comum", subtitle: "Recebe o aviso, pede a entrega e tenta três vezes" },
-  { id: "safe", title: "Pedido Certo", subtitle: "Anota antes de agir e reconhece o que já fez" },
+  { id: "naive", title: "Loja comum", subtitle: "Confia que nada vai falhar" },
+  { id: "safe", title: "Com o meu sistema", subtitle: "Anota antes de agir e reconhece repetições" },
 ];
+
+/** A API descreve as falhas em termos técnicos; aqui elas viram situações. */
+const plainFault: Record<string, string> = {
+  "webhook repetido": "o banco avisou duas vezes",
+  "processo caiu": "o sistema da loja travou",
+  "mensagem perdida": "o pedido não chegou ao estoque",
+  "resposta perdida": "a internet caiu depois da entrega",
+  "entrega em dobro": "a rede entregou o pedido em dobro",
+};
 
 const fateLabel = { ok: "chegou uma vez", lost: "nunca chegou", duplicated: "duplicado" } as const;
 
@@ -84,15 +93,15 @@ export function Comparison({ api, awake }: Props) {
   const revealed = result?.runs.slice(0, shown) ?? [];
   const done = result !== null && !running;
   const open = done ? result.runs.find((r) => r.number === selected) : undefined;
-  const label = busy ? (awake ? "Rodando…" : "Esperando o servidor acordar…") : result ? "Causar outro caos" : "Causar o caos";
+  const label = busy ? (awake ? "Rodando…" : "Esperando o servidor acordar…") : result ? "Sortear de novo" : "Sortear problemas";
 
   return (
     <section className="compare" ref={section} aria-labelledby="compare-title">
       <div className="compare-head">
         <div>
-          <h2 id="compare-title">E se forem {ORDERS} pagamentos, com azares misturados?</h2>
+          <h2 id="compare-title">E com {ORDERS} clientes ao mesmo tempo?</h2>
           <p className="muted">
-            Cada quadrado é um pedido pago. As duas lojas enfrentam os mesmos azares, exagerados de propósito.
+            Cada quadrado é alguém que pagou. Sorteamos os problemas, iguais para os dois lados e exagerados de propósito.
           </p>
         </div>
         <button type="button" className="primary chaos-button" onClick={start} disabled={busy || running}>
@@ -135,7 +144,7 @@ export function Comparison({ api, awake }: Props) {
         <div className="verdict" role="status">
           <p>
             De {brl(result.paidCents)} pagos, a loja comum errou{" "}
-            <strong data-tone="fail">{brl(result.naive.lostCents + result.naive.duplicatedCents)}</strong>. O Pedido Certo
+            <strong data-tone="fail">{brl(result.naive.lostCents + result.naive.duplicatedCents)}</strong>. O meu sistema
             errou{" "}
             <strong data-tone={result.safe.correct === result.orders ? "ok" : "fail"}>
               {brl(result.safe.lostCents + result.safe.duplicatedCents)}
@@ -148,12 +157,12 @@ export function Comparison({ api, awake }: Props) {
           <p className="muted">
             O preço é tempo: o último pedido levou {result.settledSeconds} s simulados para chegar, por causa das novas
             tentativas.{" "}
-            <a href={`?caos=${result.seed}`}>Link que repete este caos, o nº {result.seed}</a>.
+            <a href={`?caos=${result.seed}`}>Link que repete este sorteio, o nº {result.seed}</a>.
           </p>
         </div>
       )}
 
-      {done && !open && <p className="muted">Clique em um pedido para ver o que aconteceu com ele nos dois sistemas.</p>}
+      {done && !open && <p className="muted">Clique em um quadrado para ver o que aconteceu com aquele cliente.</p>}
       {open && <RunDetail run={open} />}
     </section>
   );
@@ -232,7 +241,7 @@ function RunDetail({ run }: { run: OrderRun }) {
         <strong>
           Pedido {run.number}, {run.customer}, {brl(run.cents)}
         </strong>
-        <span className="muted">{run.faults.length > 0 ? `Falhas: ${run.faults.join(", ")}` : "Sem falha na primeira tentativa"}</span>
+        <span className="muted">{run.faults.length > 0 ? `O que deu errado: ${run.faults.map((f) => plainFault[f] ?? f).join(" e ")}` : "Nada deu errado de início"}</span>
       </p>
       <div className="versus">
         {sides.map((side) => (

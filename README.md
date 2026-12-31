@@ -10,11 +10,11 @@ Uma loja B2B recebe pedidos, confirma o pagamento por PIX e entrega cada pedido 
 
 É a versão aberta e reduzida de um problema que eu resolvo no trabalho, integrando um ERP on-premise a uma plataforma na nuvem. Nenhum código daquele projeto está aqui.
 
-![Um pagamento PIX nas duas lojas: a comum separa quatro caixas, o Pedido Certo separa uma](web/public/og.jpg)
+![Com a internet cortada, o cliente da loja comum paga uma caixa e recebe duas](web/public/og.jpg)
 
 ## Pague e veja
 
-Escolha o que vai dar errado, gere um PIX de mentira e **pague com o celular**: a tela mostra o pagamento indo do banco ao estoque em duas lojas ao mesmo tempo. Cada passo sai do código em Java, não de uma animação pronta ([ADR 0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md)).
+Trave a loja, faça o banco avisar duas vezes ou corte a internet. Depois pague, na tela ou **com o celular**, e acompanhe o dinheiro ir de você até a sua casa. Primeiro na loja comum, depois no meu sistema, com a mesma falha. Cada passo sai do código em Java, não de uma animação pronta ([ADR 0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md)).
 
 ## Lado a lado
 
