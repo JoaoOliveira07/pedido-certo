@@ -48,10 +48,10 @@ export function JourneyTrack({ title, note, journey, cents }: Props) {
 
   return (
     <article className="journey" data-result={result?.tone} aria-label={title}>
-      <h3>
+      <h2>
         {title}
         {note && <small>{note}</small>}
-      </h3>
+      </h2>
       <div className="route">
         <span className="route-line" aria-hidden="true" />
         {stations.map(({ name, Icon }, i) => (
@@ -65,7 +65,7 @@ export function JourneyTrack({ title, note, journey, cents }: Props) {
               <Icon />
             </span>
             <span className="stop-name">{name}</span>
-            {i === 0 && step?.type === "PAID" && <span className="stop-money">+ {brl(cents)}</span>}
+            {i === 0 && step?.type === "PAID" && <span className="stop-money">{brl(cents)}</span>}
             {i === 1 && saved && <span className="stop-note">anotado</span>}
           </div>
         ))}
@@ -81,7 +81,7 @@ export function JourneyTrack({ title, note, journey, cents }: Props) {
             <TokenIcon />
           </span>
         )}
-        <div className="pile" aria-label={`${boxes} ${boxes === 1 ? "caixa separada" : "caixas separadas"}`}>
+        <div className="pile" role="img" aria-label={`${boxes} ${boxes === 1 ? "caixa separada" : "caixas separadas"}`}>
           {Array.from({ length: boxes }, (_, i) => (
             <span key={i} data-extra={i > 0 ? "" : undefined}>
               <BoxIcon />

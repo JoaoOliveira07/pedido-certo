@@ -11,6 +11,7 @@ export interface Pulse {
   status: OrderStatus;
 }
 
+const LIST_SIZE = 12;
 const REFRESH_DEBOUNCE_MS = 150;
 const FALLBACK_POLL_MS = 15_000;
 const WAKE_POLL_MS = 5_000;
@@ -49,7 +50,7 @@ export function useLiveDashboard(api: Api) {
         // Com o servidor dormindo, chamadas simultâneas ligariam um contêiner para cada uma.
         if (!warm.current) await api.stats();
         warm.current = true;
-        const [nextOrders, nextStats] = await Promise.all([api.listOrders(), api.stats()]);
+        const [nextOrders, nextStats] = await Promise.all([api.listOrders(LIST_SIZE), api.stats()]);
         setOrders(nextOrders);
         setStats(nextStats);
         setRevision((r) => r + 1);
