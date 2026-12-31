@@ -2023,3 +2023,201 @@ main > .compare {
     margin-top: -2px;
   }
 }
+
+/* -------------------------------------------------------- a hora do "pago" */
+.paid-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #3ecf8e;
+  color: #04251a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  /* a mesma duração de FLASH_MS */
+  animation: flash 2600ms linear both;
+}
+
+@keyframes flash {
+  0% {
+    clip-path: circle(0 at var(--x) var(--y));
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  20% {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+  88% {
+    clip-path: circle(150vmax at var(--x) var(--y));
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(150vmax at var(--x) var(--y));
+    opacity: 0;
+  }
+}
+
+.paid-check {
+  width: clamp(120px, 22vh, 190px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #04251a;
+  color: #3ecf8e;
+  animation: stamp 480ms 330ms cubic-bezier(0.2, 1.6, 0.5, 1) both;
+}
+
+.paid-check svg {
+  width: 60%;
+}
+
+.paid-check path,
+.bank-check path,
+.charge-stamp path {
+  stroke-dasharray: 26;
+  animation: tick 420ms 620ms ease-out both;
+}
+
+.paid-flash strong {
+  font-size: clamp(4.5rem, 15vw, 11rem);
+  font-weight: 850;
+  font-stretch: 62%;
+  line-height: 0.95;
+}
+
+.paid-value {
+  margin-top: 16px;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 750;
+  font-stretch: 68%;
+  line-height: 1;
+}
+
+.paid-next {
+  margin-top: 10px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes tick {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.charge[data-state="paid"] {
+  background: #3ecf8e;
+  --ink: #04251a;
+  --muted: #0a3d2b;
+}
+
+.charge[data-state="paid"] .cta {
+  background: #04251a;
+  color: #fff;
+  margin-top: 6px;
+}
+
+.charge-stamp {
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #04251a;
+  color: #3ecf8e;
+}
+
+.charge-stamp svg {
+  width: 56px;
+}
+
+.charge .charge-paid {
+  color: #04251a;
+  font-size: 2.75rem;
+  font-weight: 850;
+  font-stretch: 64%;
+  line-height: 1;
+}
+
+.journey h3 small {
+  margin-left: 10px;
+  color: var(--muted);
+  font-stretch: 100%;
+  font-weight: 500;
+}
+
+.stop-money {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: calc(50% + 24px);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--ok);
+  color: #04251a;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  animation: drop 380ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+.bank[data-paid] {
+  max-width: none;
+  background: #3ecf8e;
+  color: #04251a;
+  --ink: #04251a;
+  --muted: #0a3d2b;
+  --line: #2aa871;
+}
+
+.bank[data-paid] .bank-check {
+  width: 168px;
+  height: 168px;
+  background: #04251a;
+  color: #3ecf8e;
+}
+
+.bank[data-paid] .bank-check svg {
+  width: 96px;
+}
+
+.bank[data-paid] h1 {
+  font-size: 4rem;
+  font-weight: 850;
+  font-stretch: 62%;
+}
+
+.bank[data-paid] .bank-value {
+  font-size: 2.5rem;
+}
+
+.bank[data-paid] .bank-note {
+  font-size: 1.1875rem;
+  max-width: 28ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paid-flash,
+  .paid-check,
+  .paid-check path,
+  .bank-check path,
+  .charge-stamp path,
+  .stop-money {
+    animation: none;
+  }
+}

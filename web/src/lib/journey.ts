@@ -19,7 +19,7 @@ const MOVE = 950;
 const STAY = 1150;
 
 export const stepView: Record<StepType, StepView> = {
-  PAID: { at: 0, tone: "ok", ms: STAY },
+  PAID: { at: 0, tone: "ok", ms: 1700 },
   NOTICE: { from: 0, at: 1, token: "bell", tone: "neutral", ms: MOVE },
   NOTICE_AGAIN: { from: 0, at: 1, token: "bell", tone: "fail", ms: MOVE },
   NOTICE_IGNORED: { at: 1, tone: "ok", ms: STAY },
