@@ -5,11 +5,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Pedido Certo",
   description:
-    "Pague um PIX de mentira com o celular e veja duas lojas reagirem ao mesmo azar. Uma perde ou duplica o pedido; a outra, feita em Java e Spring Boot, entrega uma vez só.",
+    "Pague um PIX de mentira com o celular e veja se a sua caixa chega quando algo quebra no caminho. Feito em Java e Spring Boot.",
   metadataBase: new URL("https://pedidos.jopes.com.br"),
   openGraph: {
     title: "Você paga o PIX. E depois?",
-    description: "Pague de mentira com o celular e veja duas lojas reagirem ao mesmo azar.",
+    description: "Quebre alguma coisa, pague de mentira e veja se a sua caixa chega.",
     locale: "pt_BR",
     type: "website",
     images: [{ url: "/og.jpg", width: 1200, height: 630 }],

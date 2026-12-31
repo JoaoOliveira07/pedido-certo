@@ -9,7 +9,7 @@ import { ChaosPanel } from "./ChaosPanel";
 import { Comparison } from "./Comparison";
 import { NewOrderForm } from "./NewOrderForm";
 import { OrderList } from "./OrderList";
-import { PaymentStage } from "./PaymentStage";
+import { PayFlow } from "./PayFlow";
 import { Pipeline } from "./Pipeline";
 import { WakeNotice } from "./WakeNotice";
 
@@ -46,12 +46,11 @@ export function Dashboard() {
               <span>Você paga o PIX.</span> <span>E depois?</span>
             </h1>
             <p>
-              Entre o banco e o estoque, muita coisa pode falhar. Pague de mentira e veja duas lojas reagirem ao mesmo
-              azar.
+              Quebre algo no caminho, pague e veja se a sua caixa chega.
             </p>
           </div>
           {!live.awake && <WakeNotice />}
-          <PaymentStage api={api} awake={live.awake} />
+          <PayFlow api={api} awake={live.awake} />
         </section>
       </div>
 
@@ -84,7 +83,7 @@ export function Dashboard() {
         </details>
 
         <section className="explainer" aria-labelledby="how-title">
-          <h2 id="how-title">Como o Pedido Certo não erra</h2>
+          <h2 id="how-title">Como o meu sistema não erra</h2>
           <div className="explainer-grid">
             <article>
               <h3>Idempotency-Key na criação</h3>
