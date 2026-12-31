@@ -2,6 +2,7 @@ package br.com.jopes.pedidocerto.adapter.in.web;
 
 import br.com.jopes.pedidocerto.application.port.out.OrderEventsPublisher;
 import br.com.jopes.pedidocerto.domain.order.OrderStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,16 +29,20 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 class OrderStream implements OrderEventsPublisher {
 
-    private static final long TIMEOUT_MS = Duration.ofMinutes(30).toMillis();
     private static final int MAX_SUBSCRIBERS = 300;
 
     private final Set<SseEmitter> emitters = ConcurrentHashMap.newKeySet();
+    private final Duration timeout;
+
+    OrderStream(@Value("${app.stream.timeout:30m}") Duration timeout) {
+        this.timeout = timeout;
+    }
 
     SseEmitter subscribe() {
         if (emitters.size() >= MAX_SUBSCRIBERS) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Muitos painéis conectados agora");
         }
-        SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
+        SseEmitter emitter = new SseEmitter(timeout.toMillis());
         emitters.add(emitter);
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> {

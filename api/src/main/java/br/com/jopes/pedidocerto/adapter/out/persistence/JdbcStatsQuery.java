@@ -20,6 +20,7 @@ class JdbcStatsQuery implements StatsQuery {
                                (select count(*) from orders where status <> 'AGUARDANDO_PAGAMENTO')   as orders_paid,
                                (select count(*) from orders where status = 'INTEGRADO')               as orders_integrated,
                                (select count(*) from erp.orders)                                      as erp_orders,
+                               (select count(*) - count(distinct order_id) from erp.orders)           as erp_duplicates,
                                (select coalesce(sum(duplicates), 0) from erp.inbox)                   as duplicates,
                                (select coalesce(sum(attempts), 0) from outbox)                        as attempts,
                                (select count(*) from outbox where status = 'DEAD')                    as dead
@@ -29,6 +30,7 @@ class JdbcStatsQuery implements StatsQuery {
                         rs.getLong("orders_paid"),
                         rs.getLong("orders_integrated"),
                         rs.getLong("erp_orders"),
+                        rs.getLong("erp_duplicates"),
                         rs.getLong("duplicates"),
                         rs.getLong("attempts"),
                         rs.getLong("dead")))

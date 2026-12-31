@@ -11,6 +11,7 @@ import br.com.jopes.pedidocerto.domain.order.Order;
 import br.com.jopes.pedidocerto.domain.order.OrderStatus;
 import br.com.jopes.pedidocerto.domain.order.TimelineEntry;
 import br.com.jopes.pedidocerto.domain.order.TimelineKind;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.DoubleSupplier;
 
 /** Registra, em transações curtas, o que aconteceu com cada tentativa de entrega ao ERP. */
 @Component
@@ -30,15 +32,25 @@ public class DeliveryOutcomes {
     private final OrderEventsPublisher events;
     private final RetryPolicy retryPolicy;
     private final Clock clock;
+    private final DoubleSupplier jitter;
 
+    @Autowired
     public DeliveryOutcomes(OutboxStore outbox, OrderRepository orders, TimelineRepository timeline,
                             OrderEventsPublisher events, RetryPolicy retryPolicy, Clock clock) {
+        this(outbox, orders, timeline, events, retryPolicy, clock, () -> ThreadLocalRandom.current().nextDouble());
+    }
+
+    /** @param jitter números em [0, 1); a simulação passa uma sequência com semente para ser repetível */
+    public DeliveryOutcomes(OutboxStore outbox, OrderRepository orders, TimelineRepository timeline,
+                            OrderEventsPublisher events, RetryPolicy retryPolicy, Clock clock,
+                            DoubleSupplier jitter) {
         this.outbox = outbox;
         this.orders = orders;
         this.timeline = timeline;
         this.events = events;
         this.retryPolicy = retryPolicy;
         this.clock = clock;
+        this.jitter = jitter;
     }
 
     @Transactional
@@ -81,7 +93,7 @@ public class DeliveryOutcomes {
                                 + "mensagens mortas e pode ser reprocessada."));
             });
         } else {
-            Duration delay = retryPolicy.delayAfter(entry.attempts(), ThreadLocalRandom.current().nextDouble());
+            Duration delay = retryPolicy.delayAfter(entry.attempts(), jitter.getAsDouble());
             outbox.scheduleRetry(entry.messageId(), now.plus(delay), error);
             found.ifPresent(order -> timeline.append(new TimelineEntry(order.id(), now,
                     TimelineKind.TENTATIVA_FALHOU, "Tentativa " + entry.attempts() + " falhou (" + error

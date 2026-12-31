@@ -1,6 +1,6 @@
 # 0007. API em VPS com Docker e Caddy; painel na Vercel
 
-- Status: aceito
+- Status: substituído por [0008](0008-vercel-e-neon-com-servidor-que-dorme.md)
 - Data: 2026-11-10
 
 ## Contexto

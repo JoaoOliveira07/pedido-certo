@@ -6,9 +6,11 @@ import { api, REPO_URL } from "@/lib/config";
 import type { Chaos } from "@/lib/types";
 import { useLiveDashboard } from "@/lib/useLiveDashboard";
 import { ChaosPanel } from "./ChaosPanel";
+import { Comparison } from "./Comparison";
 import { NewOrderForm } from "./NewOrderForm";
 import { OrderList } from "./OrderList";
 import { Pipeline } from "./Pipeline";
+import { WakeNotice } from "./WakeNotice";
 
 const connectionLabel = {
   connecting: "Conectando à API…",
@@ -21,6 +23,7 @@ export function Dashboard() {
   const [chaos, setChaos] = useState<Chaos | null>(null);
 
   useEffect(() => {
+    if (live.revision === 0) return;
     api.chaos().then(setChaos).catch(() => undefined);
   }, [live.revision]);
 
@@ -40,19 +43,29 @@ export function Dashboard() {
         <section className="intro">
           <h1>Cada pedido chega ao ERP uma vez só.</h1>
           <p>
-            Mesmo quando a rede perde, repete ou atrasa mensagens. Crie um pedido, pague o PIX, piore a rede e
-            acompanhe o caminho até o ERP.
+            Mesmo quando a rede perde, repete ou atrasa mensagens. Veja o que o mesmo caos faz com uma integração comum e
+            com esta.
           </p>
           <p className="connection" data-state={live.connection} role="status">
             {connectionLabel[live.connection]}
           </p>
         </section>
 
-        {live.error && (
+        {!live.awake && <WakeNotice />}
+        {live.awake && live.error && (
           <p className="banner" role="alert">
             {live.error}
           </p>
         )}
+
+        <Comparison api={api} awake={live.awake} />
+
+        <div className="live-head">
+          <h2>Agora com as suas mãos</h2>
+          <p className="muted">
+            A API de verdade, com Postgres. Crie um pedido, pague o PIX, piore a rede e acompanhe o caminho até o ERP.
+          </p>
+        </div>
 
         <Pipeline stats={live.stats} chaos={chaos} pulses={live.pulses} onPulseDone={live.dropPulse} />
 

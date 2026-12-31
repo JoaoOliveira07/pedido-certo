@@ -76,6 +76,8 @@ class OrderFlowIT {
         String key = newKey();
         String id = place(key);
 
+        mvc.perform(get("/api/orders/{id}", id)).andExpect(jsonPath("$.erpNumber").value(org.hamcrest.Matchers.nullValue()));
+
         mvc.perform(post("/api/orders").header("Idempotency-Key", key)
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
@@ -120,6 +122,7 @@ class OrderFlowIT {
                 .query(Long.class)
                 .single();
         assertEquals(2, duplicates);
+        mvc.perform(get("/api/stats")).andExpect(jsonPath("$.erpDuplicates").value(0));
     }
 
     @Test
@@ -205,6 +208,26 @@ class OrderFlowIT {
         assertEquals(1, erpOrdersFor(id));
         assertTrue(jdbc.sql("select count(*) from outbox where status = 'DEAD' and aggregate_id = :id")
                 .param("id", UUID.fromString(id)).query(Long.class).single() == 0);
+    }
+
+    @Test
+    void experimentIsRepeatableAndDoesNotTouchTheShop() throws Exception {
+        long before = jdbc.sql("select count(*) from orders").query(Long.class).single();
+
+        String first = experiment(2026);
+        assertEquals(first, experiment(2026));
+
+        assertEquals(40, JsonPath.<Integer>read(first, "$.safe.correct"));
+        assertTrue(JsonPath.<Integer>read(first, "$.naive.duplicated") > 0);
+        assertEquals(before, jdbc.sql("select count(*) from orders").query(Long.class).single());
+
+        mvc.perform(get("/api/demo/experiment?seed=1&orders=5000")).andExpect(status().isBadRequest());
+    }
+
+    private String experiment(long seed) throws Exception {
+        return mvc.perform(get("/api/demo/experiment").param("seed", String.valueOf(seed)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
     }
 
     private String place(String key) throws Exception {

@@ -24,6 +24,7 @@ export function Pipeline({ stats, chaos, pulses, onPulseDone }: Props) {
     ordersPaid: 0,
     ordersIntegrated: 0,
     erpOrders: 0,
+    erpDuplicates: 0,
     duplicatesDiscarded: 0,
     deliveryAttempts: 0,
     deadLetters: 0,
@@ -82,7 +83,7 @@ export function Pipeline({ stats, chaos, pulses, onPulseDone }: Props) {
         </div>
         <div>
           <dt>Pedidos em dobro no ERP</dt>
-          <dd data-tone="ok">0</dd>
+          <dd data-tone={s.erpDuplicates > 0 ? "fail" : "ok"}>{s.erpDuplicates}</dd>
         </div>
       </dl>
     </section>

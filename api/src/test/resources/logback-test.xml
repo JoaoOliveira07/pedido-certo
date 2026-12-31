@@ -1,0 +1,5 @@
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+    <!-- o ExperimentTest derruba o "processo" milhares de vezes de propósito -->
+    <logger name="br.com.jopes.pedidocerto.application.service.OutboxRelay" level="ERROR"/>
+</configuration>

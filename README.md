@@ -4,11 +4,17 @@
 
 **Cada pedido chega ao ERP uma vez só, mesmo quando a rede perde, repete ou atrasa mensagens.**
 
-Demonstração ao vivo: **[pedidos.jopes.com.br](https://pedidos.jopes.com.br)** · API: `api-pedidos.jopes.com.br`
+Demonstração ao vivo: **[pedidos.jopes.com.br](https://pedidos.jopes.com.br/?caos=2026)** (o servidor dorme sem visitas; a primeira resposta leva alguns segundos)
 
 Uma loja B2B recebe pedidos, confirma o pagamento por PIX e entrega cada pedido pago a um ERP do outro lado de uma rede instável. No painel você controla essa rede (mensagens que não chegam, respostas que se perdem, entregas em dobro) e acompanha cada pedido até o ERP. O número que importa fica sempre em zero: pedidos duplicados no ERP.
 
 É a versão aberta e reduzida de um problema que eu resolvo no trabalho, integrando um ERP on-premise a uma plataforma na nuvem. Nenhum código daquele projeto está aqui.
+
+## Lado a lado
+
+O painel roda 40 pedidos pagos em dois sistemas que sofrem **exatamente as mesmas falhas**: uma integração comum e esta. No caos nº 2026, a comum erra R$ 12.166,20 de R$ 18.961,80, entre pedidos perdidos e duplicados. Esta erra R$ 0,00.
+
+Não é animação: o lado protegido executa as mesmas classes da API, com portas em memória e relógio virtual. A rodada depende só da semente, então o link repete o resultado, e um teste exige zero erros em 1.000 sementes diferentes ([ADR 0009](docs/adr/0009-comparacao-por-simulacao-deterministica.md)). As falhas são exageradas de propósito.
 
 ## O problema
 
@@ -28,19 +34,21 @@ Entrega "exatamente uma vez" não existe na rede. O que existe é **entrega pelo
 flowchart LR
     subgraph Vercel
         web[Painel Next.js]
-    end
-    subgraph VPS["VPS (Docker)"]
-        caddy[Caddy<br/>HTTPS]
-        subgraph api[API Spring Boot]
+        subgraph api["API Spring Boot (contêiner)"]
             direction TB
             http[Adapter web<br/>REST + SSE + webhook]
             app[Casos de uso]
+            lab[Comparação<br/>simulação determinística]
             relay[Relay do outbox]
             erp[ERP simulado<br/>+ rede com caos]
         end
+    end
+    subgraph Neon
         pg[(Postgres<br/>schemas public e erp)]
     end
-    web -- HTTPS + SSE --> caddy --> http --> app
+    web -- HTTPS + SSE --> http --> app
+    http --> lab
+    lab -. mesmas classes .-> app
     app -- transação: pedido + outbox --> pg
     relay -- SKIP LOCKED --> pg
     relay -- entrega com retry --> erp -- inbox --> pg
@@ -76,7 +84,9 @@ Mais detalhes, com o diagrama de sequência de um pedido: [docs/architecture.md]
 | [0004](docs/adr/0004-idempotency-key.md) | `Idempotency-Key` obrigatória, com hash do corpo |
 | [0005](docs/adr/0005-erp-simulado-no-mesmo-processo.md) | ERP simulado no mesmo processo, em outro schema |
 | [0006](docs/adr/0006-jdbc-em-vez-de-jpa.md) | Spring JDBC (`JdbcClient`) com SQL explícito em vez de JPA |
-| [0007](docs/adr/0007-hospedagem-vps-e-vercel.md) | API em VPS com Docker e Caddy; painel na Vercel |
+| [0007](docs/adr/0007-hospedagem-vps-e-vercel.md) | API em VPS com Docker e Caddy; painel na Vercel (substituído pelo 0008) |
+| [0008](docs/adr/0008-vercel-e-neon-com-servidor-que-dorme.md) | API em contêiner na Vercel e Postgres no Neon, com servidor que dorme |
+| [0009](docs/adr/0009-comparacao-por-simulacao-deterministica.md) | Comparação lado a lado por simulação determinística |
 
 ## Rodando localmente
 
@@ -112,6 +122,7 @@ curl -X PUT localhost:8080/api/demo/chaos -H 'Content-Type: application/json' \
 |---|---|---|
 | Domínio | Transições do pedido, idempotência das operações, backoff | `OrderTest`, `RetryPolicyTest`, sem Spring |
 | Aplicação | O fluxo inteiro com a rede falhando de propósito: ack perdido, timeout, DLQ, lease expirado | `OrderFlowTest`, com adapters em memória, em milissegundos |
+| Simulação | 1.000 caos diferentes, com zero pedidos perdidos ou duplicados em todos | `ExperimentTest`, com relógio virtual |
 | Arquitetura | Domínio sem framework, casos de uso sem detalhes técnicos, adapters independentes | `ArchitectureTest` (ArchUnit) |
 | Integração | HTTP, transações, SQL, restrições do banco e 8 requisições simultâneas com a mesma chave | `OrderFlowIT`, com Postgres real via Testcontainers |
 | Painel | Cliente da API (Idempotency-Key, Problem Details) e formatação | Vitest |
@@ -125,11 +136,11 @@ cd web && npm ci && npm test  # painel
 
 **API:** Java 21, Spring Boot 3.5, Spring JDBC, Flyway, PostgreSQL 17, Micrometer/Prometheus, JUnit 5, ArchUnit, Testcontainers.
 **Painel:** Next.js 16 (exportação estática), React 19, TypeScript estrito, CSS sem framework, Vitest.
-**Infra:** Docker, Caddy, VPS Ubuntu, GitHub Actions, GitHub Container Registry, Vercel.
+**Infra:** Docker, GitHub Actions, Vercel (painel e API em contêiner), Neon. Alternativa em VPS com Caddy em `infra/vps`.
 
 ## Deploy
 
-Push na `main` → CI → imagem da API no GHCR → a VPS baixa e reinicia. A Vercel publica o painel em paralelo. Passo a passo, incluindo DNS na Hostinger: [docs/deploy.md](docs/deploy.md).
+A Vercel publica dois projetos deste repositório: o painel (`web/`) e a API (`api/`, com `Dockerfile.vercel`). O Postgres fica no Neon. O servidor dorme sem visitas, e o painel avisa enquanto o Spring inicia ([ADR 0008](docs/adr/0008-vercel-e-neon-com-servidor-que-dorme.md)). Passo a passo: [docs/deploy.md](docs/deploy.md).
 
 ## O que ficou de fora, de propósito
 
