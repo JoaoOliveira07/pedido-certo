@@ -1,0 +1,21 @@
+# API em contêiner na Vercel, com Postgres no Neon. Ver ADR 0008.
+# PG* vêm da integração Neon da Vercel. O endereço sem pooler é usado porque o Flyway
+# precisa de advisory locks de sessão, que não passam pelo PgBouncer em modo de transação.
+spring:
+  datasource:
+    url: jdbc:postgresql://${PGHOST_UNPOOLED:${PGHOST}}/${PGDATABASE}?sslmode=require
+    username: ${PGUSER}
+    password: ${PGPASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 20000 # o Neon também dorme; a primeira conexão espera ele acordar
+
+app:
+  relay:
+    interval-ms: 1000
+  stream:
+    timeout: 4m # a Vercel encerra requisições em 5 minutos; fechar antes deixa o painel reconectar limpo
+  pix:
+    # o PSP simulado assina no mesmo processo, então um segredo por instância basta
+    webhook-secret: ${PIX_WEBHOOK_SECRET:${random.uuid}}

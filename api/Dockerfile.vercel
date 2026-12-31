@@ -1,0 +1,23 @@
+# Imagem para a Vercel, onde o contêiner dorme sem visitas: aqui o que importa é o tempo de partida.
+# A imagem da VPS (sempre ligada) é o Dockerfile ao lado. Ver ADR 0008.
+
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src ./src
+RUN mvn -B -q package -DskipTests \
+ && java -Djarmode=tools -jar target/pedido-certo-api.jar extract --destination /app
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app ./
+# Partida de treino: sobe o contexto sem banco e guarda as classes já carregadas (AppCDS).
+RUN java -XX:+UseSerialGC -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh \
+      -Dspring.flyway.enabled=false -Dspring.datasource.hikari.initialization-fail-timeout=-1 \
+      -Dapp.relay.enabled=false -jar pedido-certo-api.jar \
+ && test -s app.jsa
+ENV SPRING_PROFILES_ACTIVE=vercel PORT=80
+EXPOSE 80
+# só o compilador C1: parte mais rápido e a demo não precisa do pico de desempenho do C2
+CMD ["java", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-XX:MaxRAMPercentage=60", "-XX:SharedArchiveFile=app.jsa", "-jar", "pedido-certo-api.jar"]

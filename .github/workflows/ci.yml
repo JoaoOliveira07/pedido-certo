@@ -36,6 +36,33 @@ jobs:
           path: api/target/site/jacoco
           if-no-files-found: ignore
 
+  vercel-image:
+    name: Imagem da Vercel (build e partida)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pedidocerto
+          POSTGRES_PASSWORD: pedidocerto
+          POSTGRES_DB: pedidocerto
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f api/Dockerfile.vercel -t api-vercel api
+      - name: Sobe com 1 vCPU e 2 GB, como no plano gratuito
+        run: |
+          docker run -d --name api --network host --cpus 1 --memory 2g -e PORT=8080 \
+            -e PGHOST=localhost -e PGDATABASE=pedidocerto -e PGUSER=pedidocerto -e PGPASSWORD=pedidocerto \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/pedidocerto api-vercel
+          for i in $(seq 1 60); do
+            curl -fsS localhost:8080/actuator/health/readiness && break
+            sleep 1
+          done
+          docker logs api 2>&1 | grep 'Started PedidoCertoApplication'
+          curl -fsS 'localhost:8080/api/demo/experiment?seed=2026' | jq -e '.safe.correct == 40'
+
   web:
     name: Painel (lint, tipos, testes e build)
     runs-on: ubuntu-latest

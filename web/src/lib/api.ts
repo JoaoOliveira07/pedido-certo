@@ -1,4 +1,4 @@
-import type { Chaos, NewOrder, Order, Problem, Stats, TimelineEntry } from "./types";
+import type { Chaos, Experiment, NewOrder, Order, Problem, Stats, TimelineEntry } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -49,6 +49,8 @@ export function createApi(baseUrl: string, fetchImpl: Fetch = (...args) => fetch
     timeline: (id: string) => json<TimelineEntry[]>(`/api/orders/${encodeURIComponent(id)}/timeline`),
     stats: () => json<Stats>("/api/stats"),
     chaos: () => json<Chaos>("/api/demo/chaos"),
+    experiment: (seed: number, orders: number) =>
+      json<Experiment>(`/api/demo/experiment?seed=${seed}&orders=${orders}`),
 
     async placeOrder(input: NewOrder, idempotencyKey: string): Promise<PlacedOrder> {
       const response = await request("/api/orders", {

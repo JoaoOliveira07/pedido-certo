@@ -66,3 +66,43 @@ export interface Problem {
   status?: number;
   detail?: string;
 }
+
+export interface SideResult {
+  correct: number;
+  lost: number;
+  duplicated: number;
+  lostCents: number;
+  duplicatedCents: number;
+}
+
+export interface OrderRun {
+  number: number;
+  customer: string;
+  cents: number;
+  /** Falhas que este pedido enfrentou, iguais nos dois sistemas. */
+  faults: string[];
+  /** Quantas vezes o pedido existe no ERP; o certo é 1. */
+  naiveCopies: number;
+  safeCopies: number;
+  naiveLog: string[];
+  safeLog: string[];
+}
+
+export interface Experiment {
+  seed: number;
+  orders: number;
+  paidCents: number;
+  faults: {
+    repeatedWebhooks: number;
+    crashes: number;
+    lostMessages: number;
+    lostAcks: number;
+    repeatedMessages: number;
+  };
+  naive: SideResult;
+  safe: SideResult;
+  duplicatesDiscarded: number;
+  reprocessed: number;
+  settledSeconds: number;
+  runs: OrderRun[];
+}

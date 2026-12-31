@@ -1,5 +1,16 @@
 # Deploy
 
+## Vercel + Neon (atual)
+
+1. **API**: Add New → Project, importe o repositório com **Root Directory = `api`**. O `Dockerfile.vercel` é detectado sozinho.
+2. **Banco**: no projeto da API, **Storage → Create Database → Neon**, região São Paulo. A integração cria as variáveis `PG*` que o perfil `vercel` do Spring usa.
+3. **CORS**: no projeto da API, `CORS_ALLOWED_ORIGINS` com o endereço do painel.
+4. **Painel**: outro projeto, com **Root Directory = `web`** e `NEXT_PUBLIC_API_URL` com o endereço da API.
+
+As migrações rodam na partida da API (Flyway).
+
+## VPS (alternativa, sempre ligada)
+
 ```
 pedidos.jopes.com.br      → Vercel (painel, pasta web/)
 api-pedidos.jopes.com.br  → VPS Hostinger → Caddy → API Spring Boot → Postgres
