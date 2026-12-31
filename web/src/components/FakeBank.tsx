@@ -57,7 +57,7 @@ export function FakeBank() {
   }
 
   return (
-    <main className="bank">
+    <main className="bank" data-paid={screen.name === "paid" ? "" : undefined}>
       <header>
         <strong>Banco Faz de Conta</strong>
         <span>Simulação: nenhum dinheiro sai da sua conta</span>
@@ -103,7 +103,7 @@ export function FakeBank() {
           <span className="bank-check">
             <CheckIcon />
           </span>
-          <h1>{screen.now ? "Pago" : "Este PIX já foi pago"}</h1>
+          <h1>{screen.now ? "PIX pago" : "Este PIX já foi pago"}</h1>
           <p className="bank-value">{brl(screen.order.totalCents)}</p>
           <p className="bank-note">
             {screen.now ? "Olhe para a tela do computador: o aviso já está a caminho das duas lojas." : "Gere outro na página da demonstração."}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { describeStep, stepView, verdict, type Token } from "@/lib/journey";
+import { brl } from "@/lib/format";
 import type { Journey } from "@/lib/types";
 import { BankIcon, BellIcon, BoxIcon, CheckIcon, ShopIcon, StockIcon } from "./icons";
 
@@ -9,12 +10,14 @@ const tokenIcon: Record<Token, () => React.ReactElement> = { bell: BellIcon, box
 
 interface Props {
   title: string;
+  /** De quem é este pagamento: do visitante ou do exemplo. */
+  note: string;
   journey: Journey | null;
   cents: number;
 }
 
 /** Toca uma jornada passo a passo. Para recomeçar, monte de novo com outra `key`. */
-export function JourneyTrack({ title, journey, cents }: Props) {
+export function JourneyTrack({ title, note, journey, cents }: Props) {
   const [index, setIndex] = useState(-1);
   const total = journey?.steps.length ?? 0;
   const done = journey !== null && index >= total;
@@ -45,7 +48,10 @@ export function JourneyTrack({ title, journey, cents }: Props) {
 
   return (
     <article className="journey" data-result={result?.tone} aria-label={title}>
-      <h3>{title}</h3>
+      <h3>
+        {title}
+        {note && <small>{note}</small>}
+      </h3>
       <div className="route">
         <span className="route-line" aria-hidden="true" />
         {stations.map(({ name, Icon }, i) => (
@@ -59,6 +65,7 @@ export function JourneyTrack({ title, journey, cents }: Props) {
               <Icon />
             </span>
             <span className="stop-name">{name}</span>
+            {i === 0 && step?.type === "PAID" && <span className="stop-money">+ {brl(cents)}</span>}
             {i === 1 && saved && <span className="stop-note">anotado</span>}
           </div>
         ))}
