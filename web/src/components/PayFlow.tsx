@@ -66,11 +66,11 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
 
   useEffect(() => {
     if (!run || !running) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const current = scenes[run.shown - 1];
+    // Toca passo a passo mesmo com "reduzir movimento": o caminho andando é o conteúdo, e só começa
+    // porque a pessoa pagou. Nesse modo o CSS tira o que é enfeite (tremor, giro, tela cheia abrindo).
     const timer = setTimeout(
-      () => setRun((r) => r && { ...r, shown: still ? scenes.length + 1 : r.shown + 1 }),
-      still ? 0 : (current?.ms ?? 0),
+      () => setRun((r) => r && { ...r, shown: r.shown + 1 }),
+      scenes[run.shown - 1]?.ms ?? 0,
     );
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `scenes` é derivado de `run`
