@@ -7,10 +7,10 @@
   --muted: #55627a;
   --line: #c9d1db;
   --signal: #e8a900;
-  --ok: #23815a;
+  --ok: #1c7350;
   --fail: #c2341c;
   --progress: #2d5bba;
-  --warn: #a06a00;
+  --warn: #8c5b00;
 
   --font: "Archivo Variable", "Archivo", system-ui, sans-serif;
   --narrow: 78%;
@@ -153,7 +153,7 @@ small {
 
 main {
   padding: 0 var(--gutter);
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
 }
 
@@ -642,9 +642,7 @@ input[type="text"] {
 
 .order-customer {
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .order-total {
@@ -2153,7 +2151,7 @@ main > .compare {
   line-height: 1;
 }
 
-.journey h3 small {
+.journey h2 small {
   margin-left: 10px;
   color: var(--muted);
   font-stretch: 100%;
@@ -2220,4 +2218,121 @@ main > .compare {
   .stop-money {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------- acabamento responsivo */
+h1,
+h2,
+.charge p,
+.paid-next {
+  text-wrap: balance;
+}
+
+.masthead nav a {
+  padding-block: 6px;
+}
+
+.journey h2 {
+  font-size: 1.0625rem;
+}
+
+.journey {
+  align-content: start;
+}
+
+.journeys {
+  grid-template-rows: auto;
+  align-content: start;
+}
+
+.journey-log summary {
+  padding-block: 6px;
+}
+
+/* os dois placares dividem as mesmas linhas, então nada desalinha quando um texto quebra */
+.compare > .versus {
+  grid-template-rows: repeat(6, auto);
+  row-gap: 0;
+}
+
+.side {
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+}
+
+@media (min-width: 1001px) {
+  .journey {
+    min-height: 207px;
+    align-content: space-between;
+  }
+
+  .journey:has(details[open]) {
+    align-content: start;
+  }
+
+  .charge {
+    align-self: start;
+    min-height: 471px;
+  }
+}
+
+@media (pointer: coarse) {
+  .stepper button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .chip {
+    padding-block: 9px;
+  }
+
+  .secondary {
+    padding-block: 10px;
+  }
+}
+
+.stage-intro h1 span {
+  white-space: nowrap;
+}
+
+.stop-money::before {
+  content: "+ ";
+}
+
+@media (max-width: 600px) {
+  .stop-money {
+    top: 55px;
+    left: 0;
+    padding: 5px 6px;
+    font-size: 0.75rem;
+  }
+
+  .stop-money::before {
+    content: none;
+  }
+}
+
+.lost-page {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 18px;
+  max-width: 720px;
+}
+
+.lost-page h1 {
+  font-size: clamp(3rem, 11vw, 6rem);
+  font-weight: 800;
+  font-stretch: 66%;
+  line-height: 0.95;
+}
+
+.lost-page p {
+  color: var(--muted);
+  font-size: 1.1875rem;
+}
+
+.lost-page .cta {
+  width: auto;
 }

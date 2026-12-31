@@ -40,9 +40,11 @@ export function Dashboard() {
             <a href="https://www.jopes.com.br">Portfólio</a>
           </nav>
         </header>
-        <div className="stage-inner">
+        <section className="stage-inner" aria-label="Pague e veja">
           <div className="stage-intro">
-            <h1>Você paga o PIX. E depois?</h1>
+            <h1>
+              <span>Você paga o PIX.</span> <span>E depois?</span>
+            </h1>
             <p>
               Entre o banco e o estoque, muita coisa pode falhar. Pague de mentira e veja duas lojas reagirem ao mesmo
               azar.
@@ -50,7 +52,7 @@ export function Dashboard() {
           </div>
           {!live.awake && <WakeNotice />}
           <PaymentStage api={api} awake={live.awake} />
-        </div>
+        </section>
       </div>
 
       <main>
