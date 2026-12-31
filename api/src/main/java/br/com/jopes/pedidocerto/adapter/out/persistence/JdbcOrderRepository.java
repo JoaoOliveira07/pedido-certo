@@ -143,13 +143,12 @@ class JdbcOrderRepository implements OrderRepository {
                             java.time.Instant createdAt, java.time.Instant updatedAt, int version) {
 
         static OrderRow from(ResultSet rs, int rowNum) throws SQLException {
-            long erp = rs.getLong("erp_number");
             return new OrderRow(
                     rs.getObject("id", UUID.class),
                     rs.getString("customer_name"),
                     OrderStatus.valueOf(rs.getString("status")),
                     rs.getString("pix_txid"),
-                    rs.wasNull() ? null : erp,
+                    rs.getObject("erp_number", Long.class),
                     instant(rs, "created_at"),
                     instant(rs, "updated_at"),
                     rs.getInt("version"));

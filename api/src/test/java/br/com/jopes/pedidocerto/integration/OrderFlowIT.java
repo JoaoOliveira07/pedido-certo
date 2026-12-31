@@ -76,6 +76,8 @@ class OrderFlowIT {
         String key = newKey();
         String id = place(key);
 
+        mvc.perform(get("/api/orders/{id}", id)).andExpect(jsonPath("$.erpNumber").value(org.hamcrest.Matchers.nullValue()));
+
         mvc.perform(post("/api/orders").header("Idempotency-Key", key)
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
@@ -120,6 +122,7 @@ class OrderFlowIT {
                 .query(Long.class)
                 .single();
         assertEquals(2, duplicates);
+        mvc.perform(get("/api/stats")).andExpect(jsonPath("$.erpDuplicates").value(0));
     }
 
     @Test

@@ -42,6 +42,7 @@ export interface Stats {
   ordersPaid: number;
   ordersIntegrated: number;
   erpOrders: number;
+  erpDuplicates: number;
   duplicatesDiscarded: number;
   deliveryAttempts: number;
   deadLetters: number;
