@@ -15,6 +15,7 @@ Uma loja B2B recebe pedidos, confirma o pagamento por PIX e entrega cada pedido 
 ## Pague e veja
 
 Trave a loja, faça o banco avisar duas vezes ou corte a internet. Depois pague, na tela ou **com o celular**, e acompanhe o dinheiro ir de você até a sua casa. Primeiro na loja comum, depois no meu sistema, com a mesma falha. Cada passo sai do código em Java, não de uma animação pronta ([ADR 0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md)).
+- [0011](docs/adr/0011-falha-no-pedido-real.md): a falha escolhida acontece no pedido real, e a página mostra as provas
 
 ## Lado a lado
 

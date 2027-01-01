@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { newIdempotencyKey, type Api } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createApi, newIdempotencyKey, type Api } from "@/lib/api";
 import { catalog } from "@/lib/catalog";
+import { API_URL } from "@/lib/config";
 import { brl } from "@/lib/format";
 import { breakages, scenesOf, verdict } from "@/lib/journey";
-import type { Disaster, Order, PaymentTrace } from "@/lib/types";
+import { settled, stepsOf } from "@/lib/proof";
+import { addCall, recordingFetch, type HttpCall } from "@/lib/recorder";
+import type { Disaster, Journey, Order, OrderEvidence, PaymentTrace } from "@/lib/types";
 import { FlowTrack } from "./FlowTrack";
 import { CheckIcon } from "./icons";
+import { Proof } from "./Proof";
 import { QrCode } from "./QrCode";
 
 const ITEMS = [
@@ -17,6 +21,9 @@ const ITEMS = [
 const CENTS = ITEMS.reduce((sum, item) => sum + item.quantity * item.unitPriceCents, 0);
 const POLL_MS = 1_000;
 const GIVE_UP_MS = 5 * 60_000;
+/** De quanto em quanto tempo a tela pergunta ao servidor o que já aconteceu com o pedido real. */
+const PROOF_MS = 700;
+const PROOF_GIVE_UP_MS = 60_000;
 /** Quanto a tela verde fica no ar. Igual à animação `.paid-flash`. */
 const FLASH_MS = 2_200;
 
@@ -27,6 +34,8 @@ interface Run {
   trace: PaymentTrace;
   /** Quantas cenas já começaram. */
   shown: number;
+  /** Até qual cena o tempo de exibição já passou. */
+  rested: number;
 }
 
 export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
@@ -35,13 +44,23 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
   const [qr, setQr] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(false);
-  const [real, setReal] = useState<Order | null>(null);
+  /** O pedido de verdade e o que o servidor gravou sobre ele. */
+  const [realId, setRealId] = useState<string | null>(null);
+  const [evidence, setEvidence] = useState<OrderEvidence | null>(null);
+  const [calls, setCalls] = useState<HttpCall[]>([]);
+  const [proving, setProving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const traces = useRef(new Map<Disaster, PaymentTrace>());
   const log = useRef<HTMLOListElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // só as chamadas do pedido da pessoa são anotadas; as do resto da página não interessam aqui
+  const recorded = useMemo(
+    () => createApi(API_URL, recordingFetch((call) => setCalls((all) => addCall(all, call)))),
+    [],
+  );
 
   const load = useCallback(
     async (kind: Disaster) => {
@@ -60,32 +79,46 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
     for (const kind of ["NONE", ...breakages.map((b) => b.id)] as Disaster[]) load(kind).catch(() => undefined);
   }, [awake, load]);
 
-  const scenes = run ? scenesOf(run.trace[run.shop], CENTS) : [];
-  const running = run !== null && run.shown <= scenes.length;
+  // a loja comum é simulada; o meu sistema é o pedido real, contado pelo que o servidor gravou
+  const ended = run?.shop === "naive" || settled(evidence);
+  const journey: Journey | null = !run
+    ? null
+    : run.shop === "naive"
+      ? run.trace.naive
+      : { copies: ended ? (evidence?.proof.erp.orders ?? 0) : 0, steps: stepsOf(evidence) };
+  const scenes = journey ? scenesOf(journey, CENTS) : [];
+  const running = run !== null && (run.shown <= scenes.length || !ended);
   const done = run !== null && !running;
+  const waiting = run?.shop === "safe" && running && run.rested >= run.shown && run.shown === scenes.length;
 
+  // conta o tempo da cena que está na tela
+  const shown = run?.shown ?? 0;
+  const sceneMs = scenes[shown - 1]?.ms ?? 0;
   useEffect(() => {
-    if (!run || !running) return;
+    if (shown === 0 || !running) return;
     // Toca passo a passo mesmo com "reduzir movimento": o caminho andando é o conteúdo, e só começa
     // porque a pessoa pagou. Nesse modo o CSS tira o que é enfeite (tremor, giro, tela cheia abrindo).
-    const timer = setTimeout(
-      () => setRun((r) => r && { ...r, shown: r.shown + 1 }),
-      scenes[run.shown - 1]?.ms ?? 0,
-    );
+    const timer = setTimeout(() => setRun((r) => r && { ...r, rested: shown }), sceneMs);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scenes` é derivado de `run`
-  }, [run, running]);
+  }, [run?.shop, shown, sceneMs, running]);
+
+  // passa para a próxima quando ela existe; no pedido real, pode ser preciso esperar o servidor
+  const canAdvance = run !== null && running && run.rested >= run.shown && (run.shown < scenes.length || ended);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a cena avança quando o servidor responde
+    if (canAdvance) setRun((r) => r && { ...r, shown: r.shown + 1 });
+  }, [canAdvance, shown]);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [run?.shown]);
+  }, [run?.shown, waiting]);
 
   const start = useCallback(
     async (shop: Shop) => {
       setError(null);
       try {
         const trace = await load(disaster);
-        setRun({ shop, trace, shown: 1 });
+        setRun({ shop, trace, shown: 1, rested: 0 });
         card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -95,26 +128,72 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
   );
 
   const place = useCallback(
-    () => api.placeOrder({ customerName: "Visitante da demonstração", items: ITEMS }, newIdempotencyKey()).then((p) => p.order),
-    [api],
+    () => recorded.placeOrder({ customerName: "Visitante da demonstração", items: ITEMS }, newIdempotencyKey()).then((p) => p.order),
+    [recorded],
   );
 
+  const forget = useCallback(() => {
+    setRealId(null);
+    setEvidence(null);
+    setCalls([]);
+    setProving(false);
+  }, []);
+
   function payHere() {
-    setReal(null);
+    forget();
     void start("naive");
-    // o mesmo pagamento segue pela API de verdade, sem segurar a tela
-    void place()
-      .then(async (order) => {
-        await api.pay(order.id);
-        setReal(order);
-      })
-      .catch(() => undefined);
   }
+
+  /** O mesmo pagamento, com a mesma falha, na API de verdade. */
+  async function payForReal() {
+    void start("safe");
+    if (realId) return; // pagou pelo celular: o pedido real já existe
+    try {
+      const order = await place();
+      await recorded.pay(order.id, disaster);
+      setRealId(order.id);
+    } catch (e) {
+      setRun(null);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const refresh = useCallback(async () => {
+    if (realId) setEvidence(await recorded.proof(realId));
+  }, [realId, recorded]);
+
+  // acompanha o pedido real até o fim
+  const following = realId !== null && !settled(evidence) ? realId : null;
+  useEffect(() => {
+    if (!following) return;
+    const started = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    let live = true;
+    const ask = async () => {
+      const next = await recorded.proof(following).catch(() => null);
+      if (!live) return;
+      if (next) setEvidence(next);
+      if (next && settled(next)) return;
+      if (Date.now() - started > PROOF_GIVE_UP_MS) {
+        forget();
+        setRun(null);
+        setError("O servidor demorou demais para entregar este pedido. Tente pagar de novo.");
+        return;
+      }
+      timer = setTimeout(ask, PROOF_MS);
+    };
+    void ask();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [following, forget, recorded]);
 
   async function payWithPhone() {
     setBusy(true);
     setError(null);
-    setReal(null);
+    setRun(null);
+    forget();
     try {
       setQr(await place());
       dialog.current?.showModal();
@@ -136,7 +215,7 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
         if (next.status !== "AGUARDANDO_PAGAMENTO") {
           clearInterval(timer);
           dialog.current?.close();
-          setReal(next);
+          setRealId(next.id);
           setRun(null);
           setFlash(true);
           flashTimer.current = setTimeout(() => {
@@ -161,29 +240,17 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
     [],
   );
 
-  // acompanha o pedido real até o ERP numerar
-  const realId = real?.erpNumber === null ? real.id : null;
-  useEffect(() => {
-    if (!realId) return;
-    let left = 30;
-    const timer = setInterval(async () => {
-      if (--left < 0) return clearInterval(timer);
-      const next = await api.getOrder(realId).catch(() => null);
-      if (next?.erpNumber) setReal(next);
-    }, 2_000);
-    return () => clearInterval(timer);
-  }, [api, realId]);
-
   function toggle(kind: Disaster) {
     setDisaster((current) => (current === kind ? "NONE" : kind));
     setRun(null);
+    forget();
   }
 
   const past = scenes.slice(0, run?.shown ?? 0);
   const breakage = breakages.find((b) => b.id === disaster) ?? null;
-  const copies = run ? run.trace[run.shop].copies : 0;
+  const copies = journey?.copies ?? 0;
   const result = done ? verdict(copies, CENTS) : null;
-  const next = done && run.shop === "naive" && disaster !== "NONE";
+  const next = done && run.shop === "naive";
   const finished = done && run.shop === "safe";
 
   return (
@@ -209,7 +276,7 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
           ))}
         </fieldset>
         <p className="shop-tag" data-shop={run?.shop ?? "naive"}>
-          {run?.shop === "safe" ? "Com o meu sistema" : "Loja comum"}
+          {run?.shop === "safe" ? "Meu sistema, de verdade" : "Loja comum, simulada"}
         </p>
       </div>
 
@@ -243,27 +310,45 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
                 </li>
               ))
             )}
+            {waiting && <li className="waiting">{shown > 1 ? "Aqui é de verdade: esperando o servidor…" : "Falando com o servidor…"}</li>}
           </ol>
         )}
 
         <div className="actions">
           {next ? (
-            <button type="button" className="cta" onClick={() => void start("safe")}>
+            <button type="button" className="cta" onClick={() => void payForReal()}>
               Repetir no meu sistema
             </button>
+          ) : finished ? (
+            <>
+              <button
+                type="button"
+                className="cta"
+                aria-expanded={proving}
+                aria-controls="provas"
+                onClick={() => setProving((open) => !open)}
+              >
+                {proving ? "Fechar as provas" : "Como sei que isso é verdade?"}
+              </button>
+              <button type="button" className="cta quiet" onClick={payHere}>
+                Pagar de novo
+              </button>
+            </>
           ) : (
-            <button type="button" className="cta" onClick={payHere} disabled={!awake || running || flash}>
-              {running ? "Acompanhe o caminho" : done ? "Pagar de novo" : `Pagar ${brl(CENTS)}`}
-            </button>
+            <>
+              <button type="button" className="cta" onClick={payHere} disabled={!awake || running || flash}>
+                {running ? "Acompanhe o caminho" : `Pagar ${brl(CENTS)}`}
+              </button>
+              <button
+                type="button"
+                className="cta quiet other-device"
+                onClick={() => void payWithPhone()}
+                disabled={!awake || busy || running || flash}
+              >
+                {busy ? "Gerando…" : "Pagar com o celular"}
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            className="cta quiet other-device"
-            onClick={() => void payWithPhone()}
-            disabled={!awake || busy || running || flash}
-          >
-            {busy ? "Gerando…" : "Pagar com o celular"}
-          </button>
         </div>
       </div>
 
@@ -273,15 +358,21 @@ export function PayFlow({ api, awake }: { api: Api; awake: boolean }) {
         </p>
       )}
 
+      {proving && finished && evidence && (
+        <Proof api={recorded} evidence={evidence} calls={calls} onRefresh={refresh} />
+      )}
+
       <p className="fineprint">
-        PIX de mentira, sem dinheiro de verdade. O caminho é simulado pelo código em Java.
-        {real?.erpNumber && ` O seu pedido também passou pela API real: nº ${real.erpNumber}.`}
+        PIX de mentira, sem dinheiro de verdade. A loja comum é simulada.{" "}
+        {evidence?.proof.erp.number
+          ? `O meu sistema entregou o seu pedido real no estoque com o nº ${evidence.proof.erp.number}.`
+          : "No meu sistema, o pedido passa pela API e pelo banco de dados."}
       </p>
 
       <dialog ref={dialog} className="qr-dialog" aria-label="Pagar com o celular" onClose={() => setQr(null)}>
         {qr && (
           <>
-            <QrCode value={`${window.location.origin}/pagar?p=${qr.id}`} label="QR Code que abre o banco de faz de conta" />
+            <QrCode value={`${window.location.origin}/pagar?p=${qr.id}&f=${disaster}`} label="QR Code que abre o banco de faz de conta" />
             <p className="qr-value">{brl(qr.totalCents)}</p>
             <p>
               Aponte a <strong>câmera</strong> do celular, não o app do banco.

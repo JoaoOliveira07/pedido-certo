@@ -16,6 +16,11 @@ export function clock(iso: string): string {
   return timeFormat.format(new Date(iso));
 }
 
+/** Hora com milésimos, para quem quer comparar com o próprio relógio. */
+export function preciseClock(iso: string): string {
+  return `${clock(iso)},${String(new Date(iso).getMilliseconds()).padStart(3, "0")}`;
+}
+
 export function percent(rate: number): string {
   return `${Math.round(rate * 100)}%`;
 }
