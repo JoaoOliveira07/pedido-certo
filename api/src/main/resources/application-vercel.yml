@@ -14,6 +14,7 @@ spring:
 app:
   relay:
     interval-ms: 1000
+    lease: 8s # curta para quem está assistindo não esperar 30 s; uma entrega aqui leva milissegundos
   stream:
     timeout: 4m # a Vercel encerra requisições em 5 minutos; fechar antes deixa o painel reconectar limpo
   pix:

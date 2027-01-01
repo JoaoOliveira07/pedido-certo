@@ -2,6 +2,8 @@ package br.com.jopes.pedidocerto.application.service;
 
 import br.com.jopes.pedidocerto.application.port.in.OrderNotFoundException;
 import br.com.jopes.pedidocerto.application.port.in.QueryOrdersUseCase;
+import br.com.jopes.pedidocerto.application.port.out.OrderProofQuery;
+import br.com.jopes.pedidocerto.application.port.out.OrderProofQuery.OrderProof;
 import br.com.jopes.pedidocerto.application.port.out.OrderRepository;
 import br.com.jopes.pedidocerto.application.port.out.StatsQuery;
 import br.com.jopes.pedidocerto.application.port.out.StatsQuery.IntegrationStats;
@@ -23,11 +25,14 @@ public class QueryOrdersService implements QueryOrdersUseCase {
     private final OrderRepository orders;
     private final TimelineRepository timeline;
     private final StatsQuery stats;
+    private final OrderProofQuery proofs;
 
-    public QueryOrdersService(OrderRepository orders, TimelineRepository timeline, StatsQuery stats) {
+    public QueryOrdersService(OrderRepository orders, TimelineRepository timeline, StatsQuery stats,
+                              OrderProofQuery proofs) {
         this.orders = orders;
         this.timeline = timeline;
         this.stats = stats;
+        this.proofs = proofs;
     }
 
     @Override
@@ -44,6 +49,12 @@ public class QueryOrdersService implements QueryOrdersUseCase {
     public List<TimelineEntry> timeline(UUID orderId) {
         get(orderId);
         return timeline.findByOrder(orderId);
+    }
+
+    @Override
+    public OrderProof proof(UUID orderId) {
+        get(orderId);
+        return proofs.load(orderId);
     }
 
     @Override

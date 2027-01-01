@@ -5,6 +5,7 @@ import br.com.jopes.pedidocerto.application.port.in.PlaceOrderUseCase.PlaceOrder
 import br.com.jopes.pedidocerto.application.port.in.PlaceOrderUseCase.PlaceOrderResult;
 import br.com.jopes.pedidocerto.application.port.in.QueryOrdersUseCase;
 import br.com.jopes.pedidocerto.application.port.in.RetryIntegrationUseCase;
+import br.com.jopes.pedidocerto.application.port.out.OrderProofQuery.OrderProof;
 import br.com.jopes.pedidocerto.application.port.out.StatsQuery.IntegrationStats;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -84,6 +85,13 @@ class OrderController {
         return queries.timeline(id).stream().map(TimelineResponse::from).toList();
     }
 
+    /** Tudo o que o banco guarda sobre o pedido, em uma leitura só: serve de comprovante. */
+    @GetMapping("/orders/{id}/proof")
+    ProofResponse proof(@PathVariable UUID id) {
+        return new ProofResponse(OrderResponse.from(queries.get(id)),
+                queries.timeline(id).stream().map(TimelineResponse::from).toList(), queries.proof(id));
+    }
+
     @PostMapping("/orders/{id}/retry-integration")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void retry(@PathVariable UUID id) {
@@ -99,6 +107,9 @@ class OrderController {
     @GetMapping(path = "/stream", produces = "text/event-stream")
     SseEmitter subscribe() {
         return stream.subscribe();
+    }
+
+    public record ProofResponse(OrderResponse order, List<TimelineResponse> timeline, OrderProof proof) {
     }
 
     static class InvalidIdempotencyKeyException extends RuntimeException {
