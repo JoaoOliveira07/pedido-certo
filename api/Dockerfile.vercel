@@ -1,7 +1,7 @@
 # Imagem para a Vercel, onde o contêiner dorme sem visitas: aqui o que importa é o tempo de partida.
 # A imagem da VPS (sempre ligada) é o Dockerfile ao lado. Ver ADR 0008.
 
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
