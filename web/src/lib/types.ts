@@ -144,3 +144,23 @@ export interface PaymentTrace {
   naive: Journey;
   safe: Journey;
 }
+
+/** Resposta de `/api/orders/{id}/proof`: o que o banco guarda sobre um pedido real. */
+export interface OrderEvidence {
+  order: Order;
+  timeline: TimelineEntry[];
+  proof: {
+    message: {
+      id: string;
+      status: "PENDING" | "IN_FLIGHT" | "DELIVERED" | "DEAD";
+      attempts: number;
+      createdAt: string;
+      nextAttemptAt: string;
+      lockedUntil: string | null;
+      deliveredAt: string | null;
+      lastError: string | null;
+    } | null;
+    fault: { kind: Disaster; injectedAt: string | null } | null;
+    erp: { sql: string; orders: number; number: number | null; createdAt: string | null; duplicatesDiscarded: number };
+  };
+}

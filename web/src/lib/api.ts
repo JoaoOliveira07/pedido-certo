@@ -1,4 +1,4 @@
-import type { Chaos, Disaster, Experiment, NewOrder, Order, PaymentTrace, Problem, Stats, TimelineEntry } from "./types";
+import type { Chaos, Disaster, Experiment, NewOrder, Order, OrderEvidence, PaymentTrace, Problem, Stats, TimelineEntry } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -66,8 +66,11 @@ export function createApi(baseUrl: string, fetchImpl: Fetch = (...args) => fetch
       };
     },
 
-    pay: (id: string) =>
-      json<{ webhooksSent: number; outcomes: string[] }>(`/api/demo/orders/${encodeURIComponent(id)}/pay`, {
+    proof: (id: string) => json<OrderEvidence>(`/api/orders/${encodeURIComponent(id)}/proof`),
+
+    /** Com `fault`, essa falha acontece com este pedido; sem, vale o sorteio do caos geral. */
+    pay: (id: string, fault?: Disaster) =>
+      json<{ webhooksSent: number; outcomes: string[] }>(`/api/demo/orders/${encodeURIComponent(id)}/pay${fault ? `?fault=${fault}` : ""}`, {
         method: "POST",
       }),
 

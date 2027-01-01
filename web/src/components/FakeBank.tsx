@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { api } from "@/lib/config";
 import { brl } from "@/lib/format";
-import type { Order } from "@/lib/types";
+import type { Disaster, Order } from "@/lib/types";
 import { CheckIcon } from "./icons";
 
 type Screen =
@@ -12,6 +12,14 @@ type Screen =
   | { name: "missing" }
   | { name: "confirm"; order: Order }
   | { name: "paid"; order: Order; now: boolean };
+
+const faults: readonly string[] = ["NONE", "REPEATED_NOTICE", "LOST_REPLY", "CRASH", "EVERYTHING"] satisfies Disaster[];
+
+/** A falha escolhida no computador vem no QR Code, para acontecer com este mesmo pedido. */
+function faultFromUrl(): Disaster | undefined {
+  const value = new URLSearchParams(window.location.search).get("f");
+  return value && faults.includes(value) ? (value as Disaster) : undefined;
+}
 
 /** O "app do banco" que o celular abre pelo QR Code. Não pede nenhum dado e diz o tempo todo que é de mentira. */
 export function FakeBank() {
@@ -46,7 +54,7 @@ export function FakeBank() {
     setBusy(true);
     setError(null);
     try {
-      await api.pay(order.id);
+      await api.pay(order.id, faultFromUrl());
       setScreen({ name: "paid", order, now: true });
       navigator.vibrate?.(60);
     } catch (e) {

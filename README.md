@@ -16,6 +16,8 @@ Uma loja B2B recebe pedidos, confirma o pagamento por PIX e entrega cada pedido 
 
 Trave a loja, faça o banco avisar duas vezes ou corte a internet. Depois pague, na tela ou **com o celular**, e acompanhe o dinheiro ir de você até a sua casa. Primeiro na loja comum, depois no meu sistema, com a mesma falha. Cada passo sai do código em Java, não de uma animação pronta ([ADR 0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md)).
 
+No meu sistema, a falha acontece com o pedido real, na API e no Postgres. No fim, o botão **Como sei que isso é verdade?** mostra o recibo, as chamadas HTTP, o log com link para o código e um botão para mandar o mesmo pagamento 10 vezes ([ADR 0011](docs/adr/0011-falha-no-pedido-real.md)).
+
 ## Lado a lado
 
 O painel roda 40 pedidos pagos em dois sistemas que sofrem **exatamente as mesmas falhas**: uma integração comum e esta. No caos nº 2026, a comum erra R$ 12.166,20 de R$ 18.961,80, entre pedidos perdidos e duplicados. Esta erra R$ 0,00.
@@ -94,6 +96,7 @@ Mais detalhes, com o diagrama de sequência de um pedido: [docs/architecture.md]
 | [0008](docs/adr/0008-vercel-e-neon-com-servidor-que-dorme.md) | API em contêiner na Vercel e Postgres no Neon, com servidor que dorme |
 | [0009](docs/adr/0009-comparacao-por-simulacao-deterministica.md) | Comparação lado a lado por simulação determinística |
 | [0010](docs/adr/0010-pix-de-mentira-pago-pelo-celular.md) | PIX de mentira pago pelo celular, com o caminho anotado pelo código |
+| [0011](docs/adr/0011-falha-no-pedido-real.md) | A falha escolhida acontece no pedido real, e a página mostra as provas |
 
 ## Rodando localmente
 

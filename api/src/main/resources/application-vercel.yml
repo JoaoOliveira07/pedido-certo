@@ -14,6 +14,8 @@ spring:
 app:
   relay:
     interval-ms: 1000
+    batch-size: 2 # com a latência máxima do painel (3 s), o lote termina antes de a reserva vencer
+    lease: 8s # curta para quem está assistindo não esperar 30 s
   stream:
     timeout: 4m # a Vercel encerra requisições em 5 minutos; fechar antes deixa o painel reconectar limpo
   pix:

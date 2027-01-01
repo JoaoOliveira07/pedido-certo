@@ -2,10 +2,13 @@ package br.com.jopes.pedidocerto.integration;
 
 import br.com.jopes.pedidocerto.application.port.in.ChaosControlUseCase;
 import br.com.jopes.pedidocerto.application.port.in.DeliverPendingUseCase;
+import br.com.jopes.pedidocerto.application.port.in.TracePaymentUseCase.Disaster;
 import br.com.jopes.pedidocerto.domain.integration.ChaosSettings;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -233,6 +237,72 @@ class OrderFlowIT {
                 .andExpect(jsonPath("$.safe.steps[0].type").value("PAID"));
         mvc.perform(get("/api/demo/payment-trace").param("disaster", "INEXISTENTE"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Disaster.class)
+    void aPlannedFaultHappensToTheRealOrderAndStillDeliversOnce(Disaster fault) throws Exception {
+        // com a rede geral toda quebrada, só a falha combinada pode valer para este pedido
+        chaos.update(new ChaosSettings(1, 1, 1, 0));
+        String id = place(newKey());
+        int webhooks = fault == Disaster.REPEATED_NOTICE || fault == Disaster.EVERYTHING ? 2 : 1;
+        mvc.perform(post("/api/demo/orders/{id}/pay", id).param("fault", fault.name()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.webhooksSent").value(webhooks));
+
+        relay.deliverDue();
+        boolean needsAnotherTry = fault == Disaster.CRASH || fault == Disaster.LOST_REPLY || fault == Disaster.EVERYTHING;
+        if (needsAnotherTry) {
+            proof(id).andExpect(jsonPath("$.order.status").value("PAGO"))
+                    .andExpect(jsonPath("$.proof.erp.orders").value(fault == Disaster.CRASH ? 0 : 1))
+                    .andExpect(jsonPath("$.proof.message.status").value(fault == Disaster.CRASH ? "IN_FLIGHT" : "PENDING"));
+            skipBackoff();
+            expireLeases();
+            relay.deliverDue();
+        }
+
+        proof(id).andExpect(jsonPath("$.order.status").value("INTEGRADO"))
+                .andExpect(jsonPath("$.proof.fault.kind").value(fault.name()))
+                .andExpect(jsonPath("$.proof.fault.injectedAt").isNotEmpty())
+                .andExpect(jsonPath("$.proof.message.status").value("DELIVERED"))
+                .andExpect(jsonPath("$.proof.message.attempts").value(needsAnotherTry ? 2 : 1))
+                .andExpect(jsonPath("$.proof.erp.orders").value(1))
+                .andExpect(jsonPath("$.proof.erp.sql").value(org.hamcrest.Matchers.containsString(id)));
+    }
+
+    @Test
+    void payingTheSameOrderTenTimesAtOnceChangesNothing() throws Exception {
+        String id = place(newKey());
+        mvc.perform(post("/api/demo/orders/{id}/pay", id).param("fault", "NONE")).andExpect(status().isOk());
+        relay.deliverDue();
+
+        Callable<String> again = () -> JsonPath.read(mvc.perform(
+                        post("/api/demo/orders/{id}/pay", id).param("fault", "NONE"))
+                .andReturn().getResponse().getContentAsString(), "$.outcomes[0]");
+        try (ExecutorService pool = Executors.newFixedThreadPool(10)) {
+            for (Future<String> future : pool.invokeAll(java.util.Collections.nCopies(10, again))) {
+                assertEquals("DUPLICATE_IGNORED", future.get());
+            }
+        }
+        relay.deliverDue();
+
+        assertEquals(1, erpOrdersFor(id));
+        assertEquals(1, jdbc.sql("select count(*) from outbox where aggregate_id = :id")
+                .param("id", UUID.fromString(id)).query(Long.class).single());
+    }
+
+    @Test
+    void proofOfAnUnknownOrderIsNotFound() throws Exception {
+        proof(UUID.randomUUID().toString()).andExpect(status().isNotFound());
+    }
+
+    private ResultActions proof(String id) throws Exception {
+        return mvc.perform(get("/api/orders/{id}/proof", id));
+    }
+
+    /** Faz o papel do tempo: vence a reserva de quem "morreu" com a mensagem na mão. */
+    private void expireLeases() {
+        jdbc.sql("update outbox set locked_until = now() - interval '1 second' where status = 'IN_FLIGHT'").update();
     }
 
     private String experiment(long seed) throws Exception {

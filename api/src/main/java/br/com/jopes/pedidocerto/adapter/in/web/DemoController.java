@@ -2,9 +2,12 @@ package br.com.jopes.pedidocerto.adapter.in.web;
 
 import br.com.jopes.pedidocerto.application.port.in.ChaosControlUseCase;
 import br.com.jopes.pedidocerto.application.port.in.ConfirmPaymentUseCase.PaymentOutcome;
+import br.com.jopes.pedidocerto.application.port.in.PlanFaultUseCase;
 import br.com.jopes.pedidocerto.application.port.in.QueryOrdersUseCase;
+import br.com.jopes.pedidocerto.application.port.in.TracePaymentUseCase.Disaster;
 import br.com.jopes.pedidocerto.domain.integration.ChaosSettings;
 import br.com.jopes.pedidocerto.domain.order.Order;
+import br.com.jopes.pedidocerto.domain.order.OrderStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
@@ -38,33 +42,48 @@ class DemoController {
     private final QueryOrdersUseCase queries;
     private final PixWebhookHandler webhook;
     private final ChaosControlUseCase chaos;
+    private final PlanFaultUseCase faults;
     private final ObjectMapper json;
 
     DemoController(QueryOrdersUseCase queries, PixWebhookHandler webhook, ChaosControlUseCase chaos,
-                   ObjectMapper json) {
+                   PlanFaultUseCase faults, ObjectMapper json) {
         this.queries = queries;
         this.webhook = webhook;
         this.chaos = chaos;
+        this.faults = faults;
         this.json = json;
     }
 
     /**
      * Simula o PSP pagando o PIX: monta o webhook, assina e entrega pelo mesmo caminho de um
-     * webhook real. Com caos de duplicação, o "PSP" reenvia o mesmo webhook, como acontece de verdade.
+     * webhook real.
+     *
+     * @param fault falha que vai acontecer com este pedido. Sem ela, vale o sorteio do caos geral,
+     *              em que o "PSP" às vezes reenvia o mesmo webhook, como acontece de verdade
      */
     @PostMapping("/orders/{id}/pay")
-    PaymentSimulation pay(@PathVariable UUID id) {
+    PaymentSimulation pay(@PathVariable UUID id, @RequestParam(required = false) Disaster fault) {
         Order order = queries.get(id);
+        if (fault != null && order.status() == OrderStatus.AGUARDANDO_PAGAMENTO) {
+            faults.plan(id, fault);
+        }
         String body = write(new PixWebhookHandler.PixWebhookPayload(order.pixTxid(), order.totalCents()));
         String signature = webhook.sign(body);
 
         List<PaymentOutcome> outcomes = new ArrayList<>();
         outcomes.add(webhook.handle(body, signature));
-        double duplicateRate = chaos.current().duplicateRate();
-        if (duplicateRate > 0 && ThreadLocalRandom.current().nextDouble() < duplicateRate) {
+        if (sendsTwice(fault)) {
             outcomes.add(webhook.handle(body, signature));
         }
         return new PaymentSimulation(outcomes.size(), outcomes);
+    }
+
+    private boolean sendsTwice(Disaster fault) {
+        if (fault != null) {
+            return fault == Disaster.REPEATED_NOTICE || fault == Disaster.EVERYTHING;
+        }
+        double duplicateRate = chaos.current().duplicateRate();
+        return duplicateRate > 0 && ThreadLocalRandom.current().nextDouble() < duplicateRate;
     }
 
     @GetMapping("/chaos")

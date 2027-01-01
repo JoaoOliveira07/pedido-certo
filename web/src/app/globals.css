@@ -2200,3 +2200,259 @@ main > .compare {
     opacity: 0;
   }
 }
+
+/* ----------------------------------------------------------------- provas */
+.log .waiting {
+  font-weight: 500 !important;
+  color: var(--muted) !important;
+}
+
+.proof {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+
+.proof-tabs {
+  display: flex;
+  gap: 4px 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.proof-tabs button {
+  flex: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  padding: 10px 0;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 650;
+}
+
+.proof-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+
+.proof-tabs button[aria-selected="true"] {
+  border-color: var(--signal);
+  color: var(--ink);
+}
+
+.proof-body {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.proof-body > * {
+  min-width: 0;
+}
+
+.proof-lead {
+  margin: 0;
+  color: var(--muted);
+}
+
+.receipt {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  column-gap: 40px;
+}
+
+.receipt div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+
+.receipt dt {
+  color: var(--muted);
+}
+
+.receipt dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.code,
+.server-log,
+.calls summary {
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+.code {
+  margin: 0;
+  max-height: 340px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 14px 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code strong {
+  color: var(--ok);
+  font-size: 1.25rem;
+}
+
+.calls,
+.server-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.calls li {
+  border-bottom: 1px solid var(--line);
+}
+
+.calls details[open] {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.calls details > .code {
+  margin-bottom: 10px;
+}
+
+.calls summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 11px 0;
+  cursor: pointer;
+}
+
+.calls summary::-webkit-details-marker {
+  display: none;
+}
+
+.call-path {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.call-times,
+.call-ms {
+  color: var(--muted);
+}
+
+.calls [data-tone="ok"],
+.attack-result[data-tone="ok"] {
+  color: var(--ok);
+}
+
+.calls [data-tone="fail"],
+.attack-result[data-tone="fail"] {
+  color: var(--fail);
+}
+
+.server-log {
+  max-height: 380px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 10px 16px;
+}
+
+.server-log li {
+  display: grid;
+  grid-template-columns: max-content 23ch minmax(0, 1fr);
+  gap: 2px 18px;
+  padding: 6px 0;
+}
+
+.server-log time {
+  color: var(--muted);
+}
+
+.attack {
+  justify-self: start;
+  width: auto;
+}
+
+.attack-result {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.copy {
+  justify-self: start;
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.proof-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.proof-notes p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.proof-notes strong {
+  display: block;
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .server-log li {
+    grid-template-columns: max-content minmax(0, 1fr);
+    padding: 10px 0;
+  }
+
+  .server-log li > span {
+    grid-column: 1 / -1;
+  }
+
+  .server-log b {
+    overflow-wrap: anywhere;
+  }
+}
+
+.calls summary::before {
+  content: "+";
+  width: 1ch;
+  color: var(--signal);
+  font-weight: 700;
+}
+
+.calls details[open] summary::before {
+  content: "−";
+}
+
+@media (max-width: 480px) {
+  .proof-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .proof-tabs button {
+    text-align: left;
+  }
+}
